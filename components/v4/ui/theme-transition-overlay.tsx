@@ -14,10 +14,11 @@ export default function V4ThemeTransitionOverlay() {
   const { setTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [transition, setTransition] = useState<TransitionState | null>(null);
+  const themeTimer = useRef<number | null>(null);
   const cleanupTimer = useRef<number | null>(null);
   // next-themes returns a new setTheme function when the theme changes. Keep it
   // in a ref so that change cannot tear down the effect and cancel the overlay
-  // cleanup timer mid-transition.
+  // timers mid-transition.
   const setThemeRef = useRef(setTheme);
 
   useEffect(() => {
@@ -33,15 +34,25 @@ export default function V4ThemeTransitionOverlay() {
         return;
       }
 
+      if (themeTimer.current) window.clearTimeout(themeTimer.current);
       if (cleanupTimer.current) window.clearTimeout(cleanupTimer.current);
+
       setTransition(detail);
-      setThemeRef.current(detail.targetTheme);
-      cleanupTimer.current = window.setTimeout(() => setTransition(null), 750);
+
+      // Let the circle cover the viewport first, then switch the theme
+      // underneath it. The fade then reveals the new colors instead of
+      // showing the UI change while the circle is still expanding.
+      themeTimer.current = window.setTimeout(() => {
+        setThemeRef.current(detail.targetTheme);
+      }, 600);
+
+      cleanupTimer.current = window.setTimeout(() => setTransition(null), 1200);
     };
 
     window.addEventListener("v4-theme-transition", handleTransition);
     return () => {
       window.removeEventListener("v4-theme-transition", handleTransition);
+      if (themeTimer.current) window.clearTimeout(themeTimer.current);
       if (cleanupTimer.current) window.clearTimeout(cleanupTimer.current);
     };
   }, [reduceMotion]);
@@ -50,18 +61,19 @@ export default function V4ThemeTransitionOverlay() {
     <AnimatePresence>
       {transition && (
         <motion.div
+          key="v4-theme-transition"
           className="pointer-events-none fixed inset-0 z-[99999]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: "easeInOut" }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
         >
           <motion.div
             className="absolute inset-0 bg-black/5 backdrop-blur-xl backdrop-grayscale-[0.5] dark:bg-white/5"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
           />
           <motion.div
             className="absolute rounded-full"
@@ -74,7 +86,7 @@ export default function V4ThemeTransitionOverlay() {
             }}
             initial={{ width: 0, height: 0 }}
             animate={{ width: "300vmax", height: "300vmax" }}
-            transition={{ duration: 0.55, delay: 0.05, ease: [0.25, 1, 0.5, 1] }}
+            transition={{ duration: 0.8, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
           />
         </motion.div>
       )}
