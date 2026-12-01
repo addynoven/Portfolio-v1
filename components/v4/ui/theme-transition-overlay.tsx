@@ -15,19 +15,27 @@ export default function V4ThemeTransitionOverlay() {
   const reduceMotion = useReducedMotion();
   const [transition, setTransition] = useState<TransitionState | null>(null);
   const cleanupTimer = useRef<number | null>(null);
+  // next-themes returns a new setTheme function when the theme changes. Keep it
+  // in a ref so that change cannot tear down the effect and cancel the overlay
+  // cleanup timer mid-transition.
+  const setThemeRef = useRef(setTheme);
+
+  useEffect(() => {
+    setThemeRef.current = setTheme;
+  }, [setTheme]);
 
   useEffect(() => {
     const handleTransition = (event: Event) => {
       const detail = (event as CustomEvent<TransitionState>).detail;
 
       if (reduceMotion) {
-        setTheme(detail.targetTheme);
+        setThemeRef.current(detail.targetTheme);
         return;
       }
 
       if (cleanupTimer.current) window.clearTimeout(cleanupTimer.current);
       setTransition(detail);
-      setTheme(detail.targetTheme);
+      setThemeRef.current(detail.targetTheme);
       cleanupTimer.current = window.setTimeout(() => setTransition(null), 750);
     };
 
@@ -36,7 +44,7 @@ export default function V4ThemeTransitionOverlay() {
       window.removeEventListener("v4-theme-transition", handleTransition);
       if (cleanupTimer.current) window.clearTimeout(cleanupTimer.current);
     };
-  }, [reduceMotion, setTheme]);
+  }, [reduceMotion]);
 
   return (
     <AnimatePresence>
