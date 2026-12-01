@@ -4,6 +4,7 @@ import { useEffect, useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTheme } from 'next-themes';
+import { useWebGLAvailable } from '@/lib/webgl';
 
 // ── WFC V4: 3D Terrain Map with React Three Fiber ──
 // Uses Wave Function Collapse to procedurally generate a 3D terrain grid.
@@ -377,6 +378,8 @@ function TerrainMesh({ cols, rows, isDark }: { cols: number; rows: number; isDar
     mat.needsUpdate = true;
   });
 
+  const webglAvailable = useWebGLAvailable();
+
   return (
     <instancedMesh ref={meshRef} args={[geo, mat, total]}>
     </instancedMesh>
@@ -391,11 +394,14 @@ export default function WaveFunctionCollapseBgV4({ className }: WaveFunctionColl
   const currentTheme = resolvedTheme || theme;
   const isDark = currentTheme !== 'light';
 
+  const webglAvailable = useWebGLAvailable();
+
   return (
     <div
       className={className}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}
     >
+      {webglAvailable && (
       <Canvas
         camera={{
           position: [0, 12, 14],
@@ -441,6 +447,7 @@ export default function WaveFunctionCollapseBgV4({ className }: WaveFunctionColl
         {/* Slow auto-rotate camera */}
         <CameraRig />
       </Canvas>
+      )}
     </div>
   );
 }

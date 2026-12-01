@@ -8,6 +8,7 @@ import {
 } from '@react-three/drei';
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { useWebGLAvailable } from '@/lib/webgl';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -43,6 +44,8 @@ export default function ThreeDInteractive() {
     return () => ctx.revert();
   }, []);
 
+  const webglAvailable = useWebGLAvailable();
+
   return (
     <section
       ref={rootRef}
@@ -53,6 +56,7 @@ export default function ThreeDInteractive() {
     >
       {/* Canvas fills the section */}
       <div className="absolute inset-0">
+        {webglAvailable && (
         <Canvas
           camera={{ position: [0, 0.4, 5.2], fov: 45 }}
           dpr={[1, 2]}
@@ -89,6 +93,7 @@ export default function ThreeDInteractive() {
           <DPad position={[-2.0, -1.2, 0.8]} />
           <KnotProp position={[2.2, -1.0, 0.6]} color="#7ad9ff" />
         </Canvas>
+        )}
       </div>
 
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/40 via-transparent to-black/70" />

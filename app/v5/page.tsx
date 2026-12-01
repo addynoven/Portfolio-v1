@@ -385,14 +385,17 @@ export default function V5HomePage() {
   useEffect(() => {
     if (!isLoaded || !canvasRef.current) return;
     const canvas = canvasRef.current;
+    const xTo = gsap.quickTo(canvas, 'x', { duration: 0.35, ease: 'power2.out' });
+    const yTo = gsap.quickTo(canvas, 'y', { duration: 0.35, ease: 'power2.out' });
 
     const handleMouseMove = (e: MouseEvent) => {
       const x = (e.clientX / window.innerWidth - 0.5) * 20;
       const y = (e.clientY / window.innerHeight - 0.5) * 20;
-      gsap.to(canvas, { x: -x, y: -y, duration: 0.5, ease: 'power2.out' });
+      xTo(-x);
+      yTo(-y);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, [isLoaded]);
 
@@ -464,7 +467,7 @@ export default function V5HomePage() {
             <span className="text-white/40 text-xs tracking-normal">/ 05</span>
           </a>
 
-          <nav className="hidden lg:flex items-stretch bg-[#1A1A1A]/40 backdrop-blur-[80px]">
+          <nav className="hidden lg:flex items-stretch bg-[#1A1A1A]/40 backdrop-blur-md">
             <div className="flex items-center justify-between px-6 font-mono text-xs tracking-[-0.01em] w-[480px]">
               <NavItem text="SYSTEMS" />
               <NavItem text="PROJECTS" />
@@ -540,12 +543,12 @@ export default function V5HomePage() {
                       data-cursor="hover"
                       data-cursor-label="EXPLORE"
                     >
-                      <div className="flex items-center px-8 py-5 bg-white/8 backdrop-blur-[80px] group-hover:bg-white transition-colors duration-300">
+                      <div className="flex items-center px-8 py-5 bg-white/8 backdrop-blur-md group-hover:bg-white transition-colors duration-300">
                         <span className="font-mono text-[12px] tracking-[-0.01em] text-white/90 group-hover:text-black transition-colors duration-300">
                           EXPLORE SYSTEMS
                         </span>
                       </div>
-                      <div className="relative flex items-center justify-center px-6 bg-white/8 backdrop-blur-[80px] group-hover:bg-white transition-colors duration-300 overflow-hidden">
+                      <div className="relative flex items-center justify-center px-6 bg-white/8 backdrop-blur-md group-hover:bg-white transition-colors duration-300 overflow-hidden">
                         {arrowCycle === 0 ? (
                           <ArrowRight className="w-5 h-5 text-white/90 group-hover:text-black transition-colors duration-300" />
                         ) : (
@@ -763,7 +766,7 @@ export default function V5HomePage() {
           <div className="sticky top-0 w-full h-screen flex items-center justify-center overflow-hidden" style={{ perspective: '1200px' }}>
             <motion.div
               style={{ rotateX, y: screenY, transformOrigin: 'bottom center' }}
-              className="w-[80vw] h-[80vh] bg-[#1A1A1A]/40 backdrop-blur-[80px] border border-white/10 flex flex-col items-center justify-center p-8 relative"
+              className="w-[80vw] h-[80vh] bg-[#1A1A1A]/40 backdrop-blur-md border border-white/10 flex flex-col items-center justify-center p-8 relative"
             >
               <div className="absolute top-8 left-8 z-10 pointer-events-none flex flex-col gap-2">
                 <h3 className="text-[18px] font-sans font-medium text-white uppercase tracking-wide">

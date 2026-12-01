@@ -4,6 +4,7 @@ import { useEffect, useRef, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTheme } from 'next-themes';
+import { useWebGLAvailable } from '@/lib/webgl';
 
 // ── WFC V5: M.C. Escher Impossible Geometry ──
 // Uses an Orthographic camera and architectural tiles (blocks, stairs)
@@ -400,7 +401,9 @@ function EscherMeshes({ cols, rows, engineRef, tilesData }: any) {
         }
     });
 
-    return (
+    const webglAvailable = useWebGLAvailable();
+
+  return (
         <group>
             <instancedMesh ref={blockRef} args={[blockGeo, mat, total]} castShadow receiveShadow />
             <instancedMesh ref={stairXRef} args={[stairGeo, mat, total]} castShadow receiveShadow />
@@ -430,6 +433,8 @@ export default function WaveFunctionCollapseBgV5({ className }: WaveFunctionColl
     engineRef.current = new WFCEngine(tilesData, COLS, ROWS);
   }
 
+  const webglAvailable = useWebGLAvailable();
+
   return (
     <div
       className={className}
@@ -440,6 +445,7 @@ export default function WaveFunctionCollapseBgV5({ className }: WaveFunctionColl
         This forces isometric projection without depth foreshortening,
         making high objects in the front look logically connected lower objects in the back.
       */}
+      {webglAvailable && (
       <Canvas shadows orthographic camera={{ position: [20, 20, 20], zoom: 45, near: -100, far: 500 }} gl={{ antialias: true }}>
         <color attach="background" args={[isLight ? '#f0f6ff' : '#0b1120']} />
         
@@ -465,6 +471,7 @@ export default function WaveFunctionCollapseBgV5({ className }: WaveFunctionColl
         {/* Slow gentle rotation of the entire structure */}
         <Rig />
       </Canvas>
+      )}
       
       {/* Cinematic vignette overlay */}
       <div className={`absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,transparent_0%,var(--background)_100%)] ${isLight ? 'opacity-40' : 'opacity-80'}`} />

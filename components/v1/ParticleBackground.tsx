@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useAccentColor } from "@/lib/accentColor";
+import { isWebGLAvailable } from "@/lib/webgl";
 
 const ParticleBackground = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -34,6 +35,8 @@ const ParticleBackground = () => {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
     camera.position.z = 100;
+
+    if (!isWebGLAvailable()) return;
 
     const renderer = new THREE.WebGLRenderer({ 
       alpha: true, 

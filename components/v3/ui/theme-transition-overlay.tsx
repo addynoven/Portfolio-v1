@@ -26,15 +26,15 @@ export default function ThemeTransitionOverlay() {
 			const event = e as CustomEvent<TransitionState>;
 			setTransition(event.detail);
 
-			// Physically switch the theme when the circle is covering the screen
+			// Switch the theme once the solid circle covers the screen
 			setTimeout(() => {
 				setMode(event.detail.targetTheme);
-			}, 600); // Delayed to allow blur to show first
+			}, 480);
 
-			// Cleanup overlay after the circle finishes and fades out
+			// Fade out the curtain after the theme has switched underneath
 			setTimeout(() => {
 				setTransition(null);
-			}, 1200);
+			}, 760);
 		};
 
 		window.addEventListener("theme-transition", handleTransition);
@@ -46,36 +46,25 @@ export default function ThemeTransitionOverlay() {
 		<AnimatePresence>
 			{transition && (
 				<motion.div
-					className="fixed inset-0 z-[99999] pointer-events-none"
-					initial={{ opacity: 0 }}
+					className="fixed inset-0 z-[99999] pointer-events-none overflow-hidden"
+					initial={{ opacity: 1 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
-					transition={{ duration: 0.3, ease: "easeInOut" }}
+					transition={{ duration: 0.22, ease: "easeOut" }}
 				>
-					{/* Heavy Blur Background with Grayscale */}
 					<motion.div
-						className="absolute inset-0 backdrop-blur-xl backdrop-grayscale-[0.5] bg-background/20"
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						transition={{ duration: 0.3, ease: "easeOut" }}
-					/>
-
-					{/* Expanding Circle Mask covering the site */}
-					<motion.div
-						className="absolute rounded-full"
+						className="absolute rounded-full will-change-transform"
 						style={{
 							left: transition.x,
 							top: transition.y,
-							// Background color mimics the target theme's background
+							width: "260vmax",
+							height: "260vmax",
 							backgroundColor:
 								transition.targetTheme === "light" ? "#f0f6ff" : "#040b15",
-							transform: "translate(-50%, -50%)",
 						}}
-						initial={{ width: 0, height: 0 }}
-						animate={{ width: "300vmax", height: "300vmax" }}
-						// Ease out quart for a snappy then smooth expansion
-						transition={{ duration: 0.8, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
+						initial={{ x: "-50%", y: "-50%", scale: 0 }}
+						animate={{ x: "-50%", y: "-50%", scale: 1 }}
+						transition={{ duration: 0.72, ease: [0.4, 0, 0.2, 1] }}
 					/>
 				</motion.div>
 			)}

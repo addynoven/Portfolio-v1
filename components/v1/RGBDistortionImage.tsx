@@ -73,6 +73,7 @@ const RGBDistortionImage: React.FC<RGBDistortionImageProps> = ({
   const cameraRef = useRef<THREE.OrthographicCamera | null>(null);
   const materialRef = useRef<THREE.ShaderMaterial | null>(null);
   const animationIdRef = useRef<number | null>(null);
+  const contextLostHandlerRef = useRef<((event: Event) => void) | null>(null);
   
   // Scroll tracking
   const lastScrollRef = useRef<number>(0);
@@ -80,22 +81,54 @@ const RGBDistortionImage: React.FC<RGBDistortionImageProps> = ({
   const targetVelocityRef = useRef<number>(0);
   
   const [isLoaded, setIsLoaded] = useState(false);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
-  // Initialize Three.js scene
+  // Initialize Three.js scene. Returns false when WebGL is unavailable so the
+  // caller can skip the animation loop and keep the static <img> fallback.
   const initScene = useCallback(() => {
-    if (!containerRef.current || !canvasRef.current) return;
+    if (!containerRef.current || !canvasRef.current || webglUnavailable) {
+      return false;
+    }
 
     const container = containerRef.current;
     const canvas = canvasRef.current;
     const width = container.offsetWidth;
     const height = container.offsetHeight;
 
-    // Create renderer
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-    });
+    // Pre-check WebGL support before instantiating THREE.WebGLRenderer so
+    // Three.js doesn't log console.error (which triggers Next.js dev overlay).
+    const gl =
+      canvas.getContext("webgl2", { alpha: true, antialias: true }) ||
+      canvas.getContext("webgl", { alpha: true, antialias: true }) ||
+      canvas.getContext("experimental-webgl", { alpha: true, antialias: true });
+    if (!gl) {
+      setWebglUnavailable(true);
+      return false;
+    }
+
+    // Create renderer — throws if the browser cannot provide a WebGL context
+    // (hardware acceleration off, GPU blocklisted, too many live contexts).
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+      });
+    } catch (error) {
+      console.warn("[RGBDistortionImage] WebGL unavailable, using static image.", error);
+      setWebglUnavailable(true);
+      return false;
+    }
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglUnavailable(true);
+      setIsLoaded(false);
+    };
+    contextLostHandlerRef.current = handleContextLost;
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     rendererRef.current = renderer;
@@ -158,7 +191,9 @@ const RGBDistortionImage: React.FC<RGBDistortionImageProps> = ({
         console.error("Error loading texture:", error);
       }
     );
-  }, [src, intensity, waveFrequency]);
+
+    return true;
+  }, [src, intensity, waveFrequency, webglUnavailable]);
 
   // Animation loop
   const animate = useCallback(() => {
@@ -204,7 +239,10 @@ const RGBDistortionImage: React.FC<RGBDistortionImageProps> = ({
 
   // Initialize and cleanup
   useEffect(() => {
-    initScene();
+    // Without a WebGL context there is nothing to animate — the <img> below
+    // stays visible instead of letting THREE throw and unmount the tree.
+    if (!initScene()) return;
+
     animate();
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -216,6 +254,10 @@ const RGBDistortionImage: React.FC<RGBDistortionImageProps> = ({
       }
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
+
+      if (canvasRef.current && contextLostHandlerRef.current) {
+        canvasRef.current.removeEventListener("webglcontextlost", contextLostHandlerRef.current);
+      }
 
       // Dispose Three.js resources
       if (rendererRef.current) {

@@ -28,23 +28,23 @@ export default function CustomCursor() {
     // Center the cursor so coordinates reflect the center of the dot
     gsap.set(cursor, { xPercent: -50, yPercent: -50 });
 
-    const xTo = gsap.quickTo(cursor, 'x', { duration: 0.15, ease: 'power3.out' });
-    const yTo = gsap.quickTo(cursor, 'y', { duration: 0.15, ease: 'power3.out' });
+    const xTo = gsap.quickTo(cursor, 'x', { duration: 0.05, ease: 'power2.out' });
+    const yTo = gsap.quickTo(cursor, 'y', { duration: 0.05, ease: 'power2.out' });
 
     let rafId = 0;
     let currentSectionId: string | null = null;
     let currentHoverEl: HTMLElement | null = null;
-    let mouseX = -1;
-    let mouseY = -1;
+    let latestTarget: HTMLElement | null = null;
 
-    const detect = (x: number, y: number) => {
+    const detect = (el: HTMLElement | null) => {
+      latestTarget = el;
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = 0;
-        const el = document.elementFromPoint(x, y) as HTMLElement | null;
-        if (!el) return;
+        const target = latestTarget;
+        if (!target) return;
 
-        const sectionEl = el.closest<HTMLElement>('[data-section-id]');
+        const sectionEl = target.closest<HTMLElement>('[data-section-id]');
         const sectionId = sectionEl?.dataset.sectionId ?? null;
 
         if (sectionId !== currentSectionId) {
@@ -52,7 +52,7 @@ export default function CustomCursor() {
           setAccent(sectionEl?.dataset.accent ?? '#ffffff');
         }
 
-        const hoverEl = el.closest<HTMLElement>(
+        const hoverEl = target.closest<HTMLElement>(
           'a, button, [data-cursor="hover"], [data-cursor-label]'
         );
         const actualHover =
@@ -81,31 +81,21 @@ export default function CustomCursor() {
     };
 
     const handleMove = (e: MouseEvent) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
       setVisible(true);
       xTo(e.clientX);
       yTo(e.clientY);
-      detect(e.clientX, e.clientY);
-    };
-
-    // Re-check section under the cursor whenever the page scrolls
-    const handleScroll = () => {
-      if (mouseX < 0) return;
-      detect(mouseX, mouseY);
+      detect(e.target as HTMLElement | null);
     };
 
     const handleLeave = () => setVisible(false);
     const handleEnter = () => setVisible(true);
 
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('mousemove', handleMove, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
     document.addEventListener('mouseenter', handleEnter);
 
     return () => {
       window.removeEventListener('mousemove', handleMove);
-      window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('mouseleave', handleLeave);
       document.removeEventListener('mouseenter', handleEnter);
       if (rafId) cancelAnimationFrame(rafId);

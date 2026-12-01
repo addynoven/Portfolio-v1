@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Canvas, extend, useFrame } from '@react-three/fiber';
+import { useWebGLAvailable } from '@/lib/webgl';
 import { Html } from '@react-three/drei';
 import {
   BallCollider,
@@ -55,8 +56,11 @@ export default function Lanyard({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const webglAvailable = useWebGLAvailable();
+
   return (
     <div className="relative z-10 w-full h-[580px] sm:h-[640px] flex justify-center items-center select-none touch-none">
+      {webglAvailable && (
       <Canvas
         camera={{ position, fov }}
         dpr={[1, isMobile ? 1.5 : 2]}
@@ -80,6 +84,7 @@ export default function Lanyard({
           />
         </Physics>
       </Canvas>
+      )}
     </div>
   );
 }

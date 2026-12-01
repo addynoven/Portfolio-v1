@@ -16,9 +16,6 @@ export default function V4ThemeTransitionOverlay() {
   const [transition, setTransition] = useState<TransitionState | null>(null);
   const themeTimer = useRef<number | null>(null);
   const cleanupTimer = useRef<number | null>(null);
-  // next-themes returns a new setTheme function when the theme changes. Keep it
-  // in a ref so that change cannot tear down the effect and cancel the overlay
-  // timers mid-transition.
   const setThemeRef = useRef(setTheme);
 
   useEffect(() => {
@@ -39,14 +36,11 @@ export default function V4ThemeTransitionOverlay() {
 
       setTransition(detail);
 
-      // Let the circle cover the viewport first, then switch the theme
-      // underneath it. The fade then reveals the new colors instead of
-      // showing the UI change while the circle is still expanding.
       themeTimer.current = window.setTimeout(() => {
         setThemeRef.current(detail.targetTheme);
-      }, 600);
+      }, 480);
 
-      cleanupTimer.current = window.setTimeout(() => setTransition(null), 1200);
+      cleanupTimer.current = window.setTimeout(() => setTransition(null), 760);
     };
 
     window.addEventListener("v4-theme-transition", handleTransition);
@@ -62,31 +56,25 @@ export default function V4ThemeTransitionOverlay() {
       {transition && (
         <motion.div
           key="v4-theme-transition"
-          className="pointer-events-none fixed inset-0 z-[99999]"
-          initial={{ opacity: 0 }}
+          className="pointer-events-none fixed inset-0 z-[99999] overflow-hidden"
+          initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: "easeInOut" }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
         >
           <motion.div
-            className="absolute inset-0 bg-black/5 backdrop-blur-xl backdrop-grayscale-[0.5] dark:bg-white/5"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-          />
-          <motion.div
-            className="absolute rounded-full"
+            className="absolute rounded-full will-change-transform"
             style={{
               left: transition.x,
               top: transition.y,
+              width: "260vmax",
+              height: "260vmax",
               backgroundColor:
                 transition.targetTheme === "light" ? "#f9fafb" : "#0a0a0a",
-              transform: "translate(-50%, -50%)",
             }}
-            initial={{ width: 0, height: 0 }}
-            animate={{ width: "300vmax", height: "300vmax" }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.25, 1, 0.5, 1] }}
+            initial={{ x: "-50%", y: "-50%", scale: 0 }}
+            animate={{ x: "-50%", y: "-50%", scale: 1 }}
+            transition={{ duration: 0.72, ease: [0.4, 0, 0.2, 1] }}
           />
         </motion.div>
       )}
