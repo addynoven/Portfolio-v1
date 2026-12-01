@@ -11,10 +11,11 @@ const jetbrainsMono = JetBrains_Mono({
 	weight: ["100", "200", "300", "400", "500", "600", "700", "800"],
 	variable: "--font-jetbrainsMono",
 	display: "swap",
-	preload: true,
+	preload: false,
 });
 
 export const metadata: Metadata = {
+	metadataBase: new URL("https://portfolio-v1-tau-lake.vercel.app"),
 	title: "Aditya Sahu | Full Stack Developer Portfolio",
 	description:
 		"Full Stack Developer specializing in React, Next.js, Node.js, and AI-powered solutions. View my projects and get in touch for collaboration.",
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
 		siteName: "Neon Stain Portfolio",
 		images: [
 			{
-				url: "/photo.jpg",
+				url: "/og-v4.png",
 				width: 1200,
 				height: 630,
 				alt: "Aditya Sahu - Full Stack Developer",
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
 		description:
 			"Full Stack Developer specializing in React, Next.js, Node.js, and AI-powered solutions.",
 		creator: "@addynoven",
-		images: ["/photo.jpg"],
+		images: ["/og-v4.png"],
 	},
 	robots: {
 		index: true,
@@ -85,15 +86,8 @@ export default function RootLayout({
 	children: React.ReactNode;
 }) {
 	return (
-		<html
-			lang="ja"
-			translate="no"
-			className="notranslate"
-			suppressHydrationWarning
-		>
-			<head>
-				<meta name="google" content="notranslate" />
-			</head>
+		<html lang="en" suppressHydrationWarning>
+			<head />
 			<body
 				className={`${jetbrainsMono.variable} antialiased bg-background text-foreground transition-colors duration-300`}
 				suppressHydrationWarning
@@ -102,8 +96,8 @@ export default function RootLayout({
 					<LanguageProvider>
 						<ThemeProvider
 							attribute="class"
-							defaultTheme="light"
-							enableSystem
+							defaultTheme="dark"
+							enableSystem={false}
 							disableTransitionOnChange
 						>
 							{children}

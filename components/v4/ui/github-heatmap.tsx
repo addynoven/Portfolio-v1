@@ -1,39 +1,41 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React from "react";
+import { GITHUB_CONTRIBUTIONS } from "@/lib/v4/contributions";
 import { PROFILE } from "@/lib/v4/constants";
+import { FiArrowUpRight } from "react-icons/fi";
+
+const LEVEL_CLASS = [
+  "bg-neutral-200/70 dark:bg-neutral-800/70",
+  "bg-emerald-200 dark:bg-emerald-900/70",
+  "bg-emerald-300 dark:bg-emerald-700/80",
+  "bg-emerald-400 dark:bg-emerald-500/90",
+  "bg-emerald-500 dark:bg-emerald-400",
+];
+
+function formatDate(date: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
 
 export function GitHubHeatmap() {
-  // Generate deterministic pattern of contribution levels
-  const weeks = useMemo(() => {
-    const data: number[][] = [];
-    let seed = 42;
-    const lcg = () => {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
+  const { days, total, activeDays, start, end } = GITHUB_CONTRIBUTIONS;
 
-    for (let w = 0; w < 44; w++) {
-      const week: number[] = [];
-      for (let d = 0; d < 7; d++) {
-        const rand = lcg();
-        if (rand < 0.25) week.push(0);
-        else if (rand < 0.55) week.push(1);
-        else if (rand < 0.8) week.push(2);
-        else if (rand < 0.94) week.push(3);
-        else week.push(4);
-      }
-      data.push(week);
-    }
-    return data;
-  }, []);
+  const weeks: (typeof days)[] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    weeks.push(days.slice(i, i + 7));
+  }
 
-  const colorMap = [
-    "bg-[var(--surface-container-high)]/40",
-    "bg-[#0e4429]",
-    "bg-[#006d32]",
-    "bg-[#26a641]",
-    "bg-[#39d353]",
+  const socials = [
+    { label: "GitHub", href: PROFILE.github },
+    { label: "X", href: PROFILE.twitter },
+    { label: "LinkedIn", href: PROFILE.linkedin },
+    { label: "YouTube", href: PROFILE.youtube },
+    { label: "Email", href: `mailto:${PROFILE.email}` },
   ];
 
   return (
@@ -41,107 +43,92 @@ export function GitHubHeatmap() {
       data-section="GitHub"
       className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm"
     >
-      {/* Header */}
-      <div className="mb-6 flex w-full items-center justify-between">
-        <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white">
-          GitHub
-        </h2>
+      <div className="mb-5 flex w-full flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white">
+            GitHub
+          </h2>
+          <p className="mt-1 text-xs font-mono text-neutral-400 dark:text-neutral-400">
+            {formatDate(start)} — {formatDate(end)}
+          </p>
+        </div>
         <a
           href={PROFILE.github}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center gap-2"
+          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:border-neutral-300 hover:text-neutral-900 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-300 dark:hover:text-white"
         >
-          <span className="text-sm font-medium text-neutral-500 transition-colors group-hover:text-neutral-900 dark:text-neutral-400 dark:group-hover:text-white">
-            1,666 contributions
-          </span>
-          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 bg-neutral-50 transition-colors group-hover:border-neutral-300 dark:border-neutral-800/60 dark:bg-[#0f0f0f] dark:group-hover:border-neutral-700">
-            <span className="text-xs text-neutral-500 group-hover:text-neutral-900 dark:text-neutral-400 dark:group-hover:text-white">↗</span>
-          </div>
+          @{PROFILE.handle}
+          <FiArrowUpRight className="h-3 w-3" />
         </a>
       </div>
 
-      {/* Heatmap Grid */}
-      <div className="overflow-x-auto pb-2">
-        <div className="min-w-[580px] flex flex-col gap-1.5">
-          {/* Months label */}
-          <div className="flex text-[10px] font-mono text-[var(--text-muted)] justify-between pl-6 pr-2">
-            <span>Sep</span>
-            <span>Nov</span>
-            <span>Jan</span>
-            <span>Mar</span>
-            <span>May</span>
-            <span>Jul</span>
-            <span>Sep</span>
-          </div>
+      <div className="mb-4 flex w-full items-end justify-between gap-3">
+        <div>
+          <p className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
+            {total.toLocaleString("en-US")} contributions
+          </p>
+          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+            {activeDays} active days in the last year
+          </p>
+        </div>
+        <LinkLegend />
+      </div>
 
-          <div className="flex items-start gap-1.5">
-            {/* Days label */}
-            <div className="flex flex-col justify-between h-[78px] text-[9px] font-mono text-[var(--text-muted)] pr-1 select-none">
-              <span>Mon</span>
-              <span>Wed</span>
-              <span>Fri</span>
-            </div>
-
-            {/* Matrix */}
-            <div className="flex gap-[3px] flex-1">
-              {weeks.map((week, wIdx) => (
-                <div key={wIdx} className="flex flex-col gap-[3px]">
-                  {week.map((level, dIdx) => (
-                    <div
-                      key={dIdx}
-                      className={`w-2.5 h-2.5 rounded-[2px] transition-transform duration-200 hover:scale-125 ${colorMap[level]}`}
-                      title={`Active day`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="-mx-1 w-full overflow-x-auto px-1 pb-1">
+        <div
+          className="grid w-max grid-flow-col gap-[2px]"
+          style={{
+            gridAutoColumns: "9px",
+            gridTemplateRows: "repeat(7, 9px)",
+            minWidth: `${weeks.length * 9 + (weeks.length - 1) * 2}px`,
+          }}
+          role="img"
+          aria-label={`GitHub contribution calendar for ${PROFILE.name}: ${total} contributions and ${activeDays} active days between ${formatDate(start)} and ${formatDate(end)}.`}
+        >
+          {weeks.map((week) =>
+            week.map((day) => (
+              <span
+                key={day.date}
+                title={`${day.count} contribution${day.count === 1 ? "" : "s"} on ${formatDate(day.date)}`}
+                className={`aspect-square w-full rounded-[2px] ${LEVEL_CLASS[day.level] ?? LEVEL_CLASS[0]}`}
+                aria-hidden="true"
+              />
+            ))
+          )}
         </div>
       </div>
 
-      {/* Social Strip */}
-      <div className="flex items-center justify-around pt-4 mt-3 border-t border-[var(--surface-border-subtle)] bg-[var(--surface-container-lowest)]/40 rounded-lg">
-        <a
-          href={PROFILE.twitter}
-          target="_blank"
-          rel="noreferrer"
-          className="py-1 px-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors"
-        >
-          X (Twitter)
-        </a>
-        <a
-          href={PROFILE.github}
-          target="_blank"
-          rel="noreferrer"
-          className="py-1 px-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors"
-        >
-          GitHub
-        </a>
-        <a
-          href={PROFILE.linkedin}
-          target="_blank"
-          rel="noreferrer"
-          className="py-1 px-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors"
-        >
-          LinkedIn
-        </a>
-        <a
-          href={PROFILE.peerlist}
-          target="_blank"
-          rel="noreferrer"
-          className="py-1 px-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors"
-        >
-          Peerlist
-        </a>
-        <a
-          href={`mailto:${PROFILE.email}`}
-          className="py-1 px-2 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors"
-        >
-          Email
-        </a>
+      <div className="mt-5 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-neutral-100 pt-4 dark:border-neutral-800/60">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {socials.map((social) => (
+            <a
+              key={social.label}
+              href={social.href}
+              target={social.href.startsWith("http") ? "_blank" : undefined}
+              rel={social.href.startsWith("http") ? "noopener noreferrer" : undefined}
+              className="text-xs font-mono text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+            >
+              {social.label}
+            </a>
+          ))}
+        </div>
+        <span className="font-mono text-[10px] text-neutral-400 dark:text-neutral-400">
+          via GitHub
+        </span>
       </div>
+    </div>
+  );
+}
+
+function LinkLegend() {
+  return (
+    <div className="flex items-center gap-1.5" aria-hidden="true">
+      <span className="font-mono text-[10px] text-neutral-400 dark:text-neutral-400">Less</span>
+      {LEVEL_CLASS.map((className) => (
+        <span key={className} className={`h-2.5 w-2.5 rounded-[2px] ${className}`} />
+      ))}
+      <span className="font-mono text-[10px] text-neutral-400 dark:text-neutral-400">More</span>
     </div>
   );
 }

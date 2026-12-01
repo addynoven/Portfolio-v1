@@ -1,84 +1,106 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
-import { PROFILE, EXPERIENCE, DIGITAL_GARDEN, GEAR, RECENT_PRS } from "@/lib/v4/constants";
-import { FiCheck, FiGitMerge, FiArrowUpRight } from "react-icons/fi";
+import Link from "next/link";
+import {
+  PROFILE,
+  EXPERIENCE,
+  EDUCATION,
+  TOOLBOX,
+  PRINCIPLES,
+  RECENT_PRS,
+} from "@/lib/v4/constants";
+import {
+  FiArrowUpRight,
+  FiGithub,
+  FiLinkedin,
+  FiMail,
+  FiTwitter,
+  FiYoutube,
+} from "react-icons/fi";
+
+const socials = [
+  { label: "GitHub", href: PROFILE.github, icon: FiGithub },
+  { label: "X", href: PROFILE.twitter, icon: FiTwitter },
+  { label: "LinkedIn", href: PROFILE.linkedin, icon: FiLinkedin },
+  { label: "YouTube", href: PROFILE.youtube, icon: FiYoutube },
+  { label: "Email", href: `mailto:${PROFILE.email}`, icon: FiMail },
+];
 
 export function V4AboutPage() {
   return (
-    <div className="flex flex-col gap-4 w-full">
-      {/* Bio / Profile Card */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 mb-6">
-          <div className="relative w-16 h-16 rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 shadow-md shrink-0">
-            <Image
-              src={PROFILE.avatar}
-              alt={PROFILE.name}
-              fill
-              sizes="64px"
-              className="object-cover"
-            />
-            <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+    <div className="flex w-full flex-col gap-4">
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 dark:border-neutral-900 dark:bg-[#111111]/80">
+        <div className="mb-6 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+          <div
+            aria-hidden="true"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-900 shadow-md dark:border-neutral-700 dark:bg-white"
+          >
+            <span className="font-serif text-2xl text-white dark:text-neutral-900">AS</span>
           </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2 mb-1">
-              <h1 className="font-serif text-3xl sm:text-4xl text-neutral-900 dark:text-white font-normal">
-                {PROFILE.name}
-              </h1>
-              <span className="w-4 h-4 rounded-full bg-neutral-900 text-white dark:bg-white dark:text-black flex items-center justify-center text-[10px]">
-                <FiCheck />
-              </span>
-            </div>
-            <p className="text-sm font-mono text-neutral-500">{PROFILE.tagline}</p>
-            <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+          <div>
+            <h1 className="font-serif text-3xl font-normal text-neutral-900 sm:text-4xl dark:text-white">
+              {PROFILE.name}
+            </h1>
+            <p className="mt-1 font-mono text-sm text-neutral-500">{PROFILE.tagline}</p>
+            <p className="mt-1 text-xs font-mono text-emerald-600 dark:text-emerald-400">
               ● {PROFILE.status}
-            </span>
+            </p>
           </div>
         </div>
 
         <div className="space-y-3.5 text-[14.5px] leading-relaxed text-neutral-600 dark:text-neutral-400">
           <p>
-            I am a Full Stack Developer moving toward becoming a Pragmatic Backend System Designer.
-            My engineering philosophy centers on{" "}
-            <strong className="text-neutral-900 dark:text-white font-medium">
-              Feature-Driven Modular Monoliths with Integration-First Testing
-            </strong>
-            .
+            I&apos;m a full-stack developer based in {PROFILE.location}. I build products end
+            to end — from the Postgres schema and payment verification to the interface
+            people actually use.
           </p>
           <p>
-            Clarity over cleverness. If something fails, I want to diagnose it immediately within its self-contained feature boundary rather than traversing dozen layers of unnecessary abstraction.
+            Most of my work sits in TypeScript, React, and Node, with detours into Kotlin
+            for Android and Python for developer tools. I care about software that still
+            holds up after the demo: server-owned totals, predictable failure states, and
+            interfaces that work with a keyboard.
           </p>
         </div>
-      </div>
 
-      {/* Experience / Career Card */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm">
-        <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white mb-6">
+        <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-neutral-100 pt-4 dark:border-neutral-800/60">
+          {socials.map((social) => (
+            <a
+              key={social.label}
+              href={social.href}
+              target={social.href.startsWith("http") ? "_blank" : undefined}
+              rel={social.href.startsWith("http") ? "noopener noreferrer" : undefined}
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+            >
+              <social.icon className="h-3.5 w-3.5" />
+              {social.label}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 dark:border-neutral-900 dark:bg-[#111111]/80">
+        <h2 className="mb-6 font-serif text-2xl tracking-wide text-neutral-900 dark:text-white">
           Experience
         </h2>
-
-        <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800/60 w-full">
-          {EXPERIENCE.map((item, idx) => (
-            <div key={idx} className="py-4 first:pt-0 last:pb-0 flex flex-col gap-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+        <div className="flex w-full flex-col divide-y divide-neutral-100 dark:divide-neutral-800/60">
+          {EXPERIENCE.map((item) => (
+            <div key={item.company} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+              <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
                 <h3 className="text-[15px] font-medium text-neutral-900 dark:text-white">
-                  {item.role} <span className="text-neutral-400 font-normal">at</span>{" "}
-                  <span className="text-neutral-900 dark:text-neutral-100">{item.company}</span>
+                  {item.role} <span className="font-normal text-neutral-400">at</span>{" "}
+                  {item.company}
                 </h3>
-                <span className="text-xs font-mono text-neutral-500">
-                  {item.period}
-                </span>
+                <span className="font-mono text-xs text-neutral-500">{item.period}</span>
               </div>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+              <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
                 {item.description}
               </p>
-              <div className="flex flex-wrap gap-1.5 mt-1">
+              <div className="mt-1 flex flex-wrap gap-1.5">
                 {item.technologies.map((tech) => (
                   <span
                     key={tech}
-                    className="px-2 py-0.5 rounded text-[10px] font-mono border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400"
+                    className="rounded border border-neutral-200 bg-neutral-50 px-2 py-0.5 font-mono text-[10px] text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400"
                   >
                     {tech}
                   </span>
@@ -87,88 +109,92 @@ export function V4AboutPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-900 dark:bg-[#111111]/80">
+          <h2 className="mb-4 font-serif text-2xl text-neutral-900 dark:text-white">Education</h2>
+          <div className="flex flex-col gap-4">
+            {EDUCATION.map((item) => (
+              <div key={item.degree} className="flex flex-col gap-1">
+                <h3 className="text-[13px] font-medium leading-snug text-neutral-900 dark:text-white">
+                  {item.degree}
+                </h3>
+                <p className="text-xs text-neutral-500">{item.institution}</p>
+                <p className="font-mono text-[10px] text-neutral-400">{item.period}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-900 dark:bg-[#111111]/80">
+          <h2 className="mb-4 font-serif text-2xl text-neutral-900 dark:text-white">Toolbox</h2>
+          <div className="flex flex-col gap-3">
+            {TOOLBOX.map((group) => (
+              <div key={group.label}>
+                <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-neutral-400">
+                  {group.label}
+                </p>
+                <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                  {group.items.join(" · ")}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      {/* Open Source Contributions Card */}
-      <div
-        id="opensource"
-        className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm"
-      >
-        <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white mb-6">
-          Open Source Contributions
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 dark:border-neutral-900 dark:bg-[#111111]/80">
+        <h2 className="mb-4 font-serif text-2xl text-neutral-900 dark:text-white">
+          How I work
         </h2>
+        <ul className="flex flex-col gap-2.5">
+          {PRINCIPLES.map((principle) => (
+            <li
+              key={principle}
+              className="flex items-start gap-2.5 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400"
+            >
+              <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-emerald-500" />
+              {principle}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="flex flex-col gap-2 w-full">
-          {RECENT_PRS.map((pr) => (
+      <section className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8 dark:border-neutral-900 dark:bg-[#111111]/80">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="font-serif text-2xl text-neutral-900 dark:text-white">
+            Recent contributions
+          </h2>
+          <Link
+            href="/v4/open-source"
+            className="text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+          >
+            All open source
+          </Link>
+        </div>
+        <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800/60">
+          {RECENT_PRS.slice(0, 3).map((pr) => (
             <a
               key={pr.id}
               href={pr.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group -mx-2 flex items-center justify-between rounded-2xl p-2 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
+              className="group flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
             >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-[#0f0f0f]">
-                  <FiGitMerge className="w-4 h-4 text-purple-500" />
-                </div>
-                <div className="flex min-w-0 flex-col">
-                  <h4 className="truncate pr-4 text-[14px] font-medium text-neutral-900 dark:text-neutral-200 group-hover:text-primary transition-colors">
-                    {pr.title}
-                  </h4>
-                  <span className="text-[12px] text-neutral-500">
-                    {pr.repo} • {pr.date}
-                  </span>
-                </div>
-              </div>
-              <FiArrowUpRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-white shrink-0 mr-2" />
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-neutral-900 dark:text-neutral-200">
+                  {pr.title}
+                </span>
+                <span className="mt-0.5 block font-mono text-[11px] text-neutral-500">
+                  {pr.repo} · {pr.status} · {pr.date}
+                </span>
+              </span>
+              <FiArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </a>
           ))}
         </div>
-      </div>
-
-      {/* Architecture Philosophy Card */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm">
-        <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white mb-6">
-          Philosophy & Principles
-        </h2>
-
-        <div className="grid grid-cols-1 gap-4 w-full">
-          {DIGITAL_GARDEN.map((garden, idx) => (
-            <div
-              key={idx}
-              className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 dark:border-neutral-800 dark:bg-[#181818]/60 flex flex-col gap-1"
-            >
-              <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">
-                  {garden.title}
-                </h4>
-                <span className="text-[10px] font-mono text-neutral-400 uppercase">
-                  {garden.topic}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-500 leading-relaxed mt-1">
-                {garden.note}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Dev Setup & Gear Card */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-900 bg-white dark:bg-[#111111]/80 p-6 sm:p-8 flex flex-col items-start w-full shadow-sm">
-        <h2 className="font-serif text-3xl tracking-wide text-neutral-900 dark:text-white mb-4">
-          Gear & Setup
-        </h2>
-
-        <div className="flex flex-col divide-y divide-neutral-100 dark:divide-neutral-800/60 w-full text-xs font-mono">
-          {GEAR.map((g, idx) => (
-            <div key={idx} className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-neutral-400">{g.category}</span>
-              <span className="text-neutral-800 dark:text-neutral-200">{g.item}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

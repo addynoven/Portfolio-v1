@@ -3,19 +3,22 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { FiArrowUp, FiCircle } from "react-icons/fi";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 export function FloatingDock() {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const [activeSection, setActiveSection] = useState("Home");
   const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
-    if (pathname === "/v4/about") setActiveSection("About Me");
+    if (pathname === "/v4/about") setActiveSection("About");
     else if (pathname === "/v4/projects") setActiveSection("Projects");
-    else if (pathname === "/v4/components") setActiveSection("Components");
-    else if (pathname?.startsWith("/v4/blogs")) setActiveSection("Blogs");
-    else if (pathname === "/v4/stats") setActiveSection("Stats");
+    else if (pathname === "/v4/open-source" || pathname === "/v4/components")
+      setActiveSection("Open Source");
+    else if (pathname?.startsWith("/v4/blogs")) setActiveSection("Writing");
+    else if (pathname === "/v4/colophon" || pathname === "/v4/stats")
+      setActiveSection("Colophon");
     else setActiveSection("Home");
 
     const handleScroll = () => {
@@ -43,7 +46,7 @@ export function FloatingDock() {
   }, [pathname]);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   const isScrolled = scrollProgress > 0.05;
@@ -53,63 +56,62 @@ export function FloatingDock() {
 
   return (
     <motion.aside
-      aria-label="Scroll Status"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50"
-      initial={{ y: 60, opacity: 0 }}
+      aria-label="Scroll to top"
+      className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2"
+      initial={reduceMotion ? false : { y: 40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.6, duration: 0.5, ease: "easeOut" }}
+      transition={{ delay: reduceMotion ? 0 : 0.4, duration: 0.4, ease: "easeOut" }}
     >
-      <motion.button
+      <button
+        type="button"
         onClick={scrollToTop}
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.94 }}
-        className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 text-neutral-900 border border-neutral-200/80 shadow-xl backdrop-blur-md dark:bg-[#1c1c1c]/90 dark:text-neutral-200 dark:border-neutral-700/80 text-xs font-mono tracking-wide cursor-pointer transition-colors group"
+        aria-label={`Scroll to top — currently ${activeSection}`}
+        className="group flex items-center gap-2.5 rounded-full border border-neutral-200/80 bg-white/90 px-3.5 py-1.5 font-mono text-xs tracking-wide text-neutral-900 shadow-xl backdrop-blur-md transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-neutral-700/80 dark:bg-[#1c1c1c]/90 dark:text-neutral-200 dark:hover:bg-[#222]"
       >
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           {isScrolled ? (
-            <motion.div
+            <motion.span
               key="arrow"
-              initial={{ rotate: 180, opacity: 0 }}
+              initial={reduceMotion ? false : { rotate: 180, opacity: 0 }}
               animate={{ rotate: 0, opacity: 1 }}
-              exit={{ rotate: -180, opacity: 0 }}
+              exit={reduceMotion ? undefined : { rotate: -180, opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <FiArrowUp className="w-3.5 h-3.5 text-blue-500 dark:text-neutral-400 group-hover:text-blue-600 dark:group-hover:text-white transition-colors" />
-            </motion.div>
+              <FiArrowUp className="h-3.5 w-3.5 text-blue-500 transition-colors group-hover:text-blue-600 dark:text-neutral-400 dark:group-hover:text-white" />
+            </motion.span>
           ) : (
-            <motion.div
+            <motion.span
               key="dot"
-              initial={{ scale: 0 }}
+              initial={reduceMotion ? false : { scale: 0 }}
               animate={{ scale: 1 }}
-              exit={{ scale: 0 }}
+              exit={reduceMotion ? undefined : { scale: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <FiCircle className="w-2.5 h-2.5 text-emerald-500 fill-emerald-500" />
-            </motion.div>
+              <FiCircle className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500" />
+            </motion.span>
           )}
         </AnimatePresence>
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={activeSection}
-            initial={{ opacity: 0, y: 6 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="text-[13px] font-medium text-neutral-800 dark:text-neutral-200 group-hover:text-black dark:group-hover:text-white transition-colors"
+            className="text-[13px] font-medium text-neutral-800 transition-colors group-hover:text-black dark:text-neutral-200 dark:group-hover:text-white"
           >
             {activeSection}
           </motion.span>
         </AnimatePresence>
 
-        {/* Circular SVG Scroll Progress Indicator */}
-        <div className="relative w-4 h-4 flex items-center justify-center ml-0.5">
-          <svg className="w-4 h-4 -rotate-90" viewBox="0 0 16 16">
+        <span className="relative ml-0.5 flex h-4 w-4 items-center justify-center">
+          <svg className="h-4 w-4 -rotate-90" viewBox="0 0 16 16" aria-hidden="true">
             <circle
               cx="8"
               cy="8"
               r={radius}
-              className="text-neutral-200 dark:text-neutral-700/80 stroke-current"
+              className="stroke-current text-neutral-200 dark:text-neutral-700/80"
               strokeWidth="1.8"
               fill="transparent"
             />
@@ -117,7 +119,7 @@ export function FloatingDock() {
               cx="8"
               cy="8"
               r={radius}
-              className="text-blue-500 dark:text-white stroke-current"
+              className="stroke-current text-blue-500 dark:text-white"
               strokeWidth="1.8"
               fill="transparent"
               strokeDasharray={circumference}
@@ -126,8 +128,8 @@ export function FloatingDock() {
               strokeLinecap="round"
             />
           </svg>
-        </div>
-      </motion.button>
+        </span>
+      </button>
     </motion.aside>
   );
 }

@@ -1,131 +1,192 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Project } from "@/lib/v4/constants";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { FiX, FiExternalLink, FiGithub, FiCheckCircle } from "react-icons/fi";
 
 interface ProjectModalProps {
   project: Project | null;
-  isOpen?: boolean;
   onClose: () => void;
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const reduceMotion = useReducedMotion();
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!project) return;
+
+    previousFocus.current = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 30);
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const nodes = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
+      ).filter((node) => !node.hasAttribute("disabled") && node.offsetParent !== null);
+
+      if (nodes.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || active === dialogRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    if (project) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
+
+    document.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus.current?.focus();
     };
-  }, [project, onClose]);
+  }, [project]);
+
+  const liveLabel =
+    project?.category === "Open Source" ? "View package" : "Visit live site";
 
   return (
     <AnimatePresence>
       {project && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-8">
-          {/* Backdrop */}
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) onClose();
+            }}
             className="absolute inset-0 bg-black/75 backdrop-blur-md"
+            aria-hidden="true"
           />
 
-          {/* Modal Card */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            aria-describedby="project-modal-description"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.97, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-elevated)] p-6 sm:p-8 shadow-2xl"
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.97, y: 16 }}
+            transition={{ type: "spring", damping: 28, stiffness: 320 }}
+            className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-elevated)] p-6 shadow-2xl sm:p-8"
           >
-            {/* Close button */}
             <button
+              ref={closeRef}
+              type="button"
               onClick={onClose}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[var(--surface-container)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--primary)] hover:bg-[var(--surface-container-high)] transition-all cursor-pointer"
-              aria-label="Close modal"
+              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface-container)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-container-high)] hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-active)]"
+              aria-label="Close project details"
             >
-              <FiX className="w-4 h-4" />
+              <FiX className="h-4 w-4" />
             </button>
 
-            {/* Header info */}
-            <div className="flex flex-col gap-2 mb-6 pr-8">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-wider bg-[var(--surface-container)] text-[var(--text-muted)] border border-[var(--surface-border)]">
+            <div className="mb-6 flex flex-col gap-2 pr-10">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[var(--surface-border)] bg-[var(--surface-container)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   {project.category}
                 </span>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">{project.year}</span>
                 {project.featured && (
-                  <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] uppercase tracking-wider bg-[var(--status-active)]/10 text-[var(--status-active)] border border-[var(--status-active)]/20">
+                  <span className="rounded-full border border-[var(--status-active)]/20 bg-[var(--status-active)]/10 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[var(--status-active)]">
                     Featured
                   </span>
                 )}
               </div>
-              <h2 className="font-serif text-3xl font-medium tracking-tight text-[var(--primary)]">
+              <h2
+                id="project-modal-title"
+                className="font-serif text-3xl font-medium tracking-tight text-[var(--primary)]"
+              >
                 {project.title}
               </h2>
-              <p className="text-sm text-[var(--text-muted)]">{project.subtitle}</p>
+              <p id="project-modal-description" className="text-sm text-[var(--text-muted)]">
+                {project.subtitle}
+              </p>
             </div>
 
-            {/* Stats row if available */}
             {project.stats && project.stats.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6 p-4 rounded-xl bg-[var(--surface-container-lowest)] border border-[var(--surface-border-subtle)]">
-                {project.stats.map((stat, idx) => (
-                  <div key={idx} className="flex flex-col">
-                    <span className="text-[11px] font-mono uppercase text-[var(--text-muted)] tracking-wider">
+              <div className="mb-6 grid grid-cols-3 gap-3 rounded-xl border border-[var(--surface-border-subtle)] bg-[var(--surface-container-lowest)] p-4">
+                {project.stats.map((stat) => (
+                  <div key={stat.label} className="flex flex-col gap-0.5">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                       {stat.label}
                     </span>
-                    <span className="text-lg font-semibold text-[var(--primary)]">{stat.value}</span>
+                    <span className="text-sm font-semibold text-[var(--primary)] sm:text-base">
+                      {stat.value}
+                    </span>
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Detailed Description */}
-            <div className="space-y-3 text-sm text-[var(--on-surface-variant)] leading-relaxed mb-6">
+            <div className="mb-6 space-y-3 text-sm leading-relaxed text-[var(--on-surface-variant)]">
               {project.detailedDescription && project.detailedDescription.length > 0 ? (
-                project.detailedDescription.map((paragraph, i) => (
-                  <p key={i}>{paragraph}</p>
+                project.detailedDescription.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
                 ))
               ) : (
                 <p>{project.description}</p>
               )}
             </div>
 
-            {/* Key Features */}
             {project.features && project.features.length > 0 && (
               <div className="mb-6">
-                <h4 className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)] mb-3">
-                  Key Technical Features
-                </h4>
+                <h3 className="mb-3 font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                  What it does
+                </h3>
                 <div className="space-y-2">
-                  {project.features.map((feat, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-xs text-[var(--on-surface)]">
-                      <FiCheckCircle className="w-4 h-4 text-[var(--status-active)] shrink-0 mt-0.5" />
-                      <span>{feat}</span>
+                  {project.features.map((feature) => (
+                    <div key={feature} className="flex items-start gap-2.5 text-xs text-[var(--on-surface)]">
+                      <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-active)]" />
+                      <span>{feature}</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Tech stack chips */}
             <div className="mb-8">
-              <h4 className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)] mb-3">
-                Stack & Primitives
-              </h4>
+              <h3 className="mb-3 font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                Stack
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {project.techStack.map((tech) => (
                   <span
                     key={tech}
-                    className="px-2.5 py-1 rounded-md text-xs font-mono bg-[var(--surface-container)] text-[var(--text-muted)] border border-[var(--surface-border)]"
+                    className="rounded-md border border-[var(--surface-border)] bg-[var(--surface-container)] px-2.5 py-1 font-mono text-xs text-[var(--text-muted)]"
                   >
                     {tech}
                   </span>
@@ -133,17 +194,16 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-3 pt-4 border-t border-[var(--surface-border)]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--surface-border)] pt-4">
               {project.liveUrl && (
                 <a
                   href={project.liveUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-xs font-medium hover:opacity-90 transition-all shadow-md active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-4 py-2 text-xs font-medium text-[var(--on-primary)] shadow-md transition-opacity hover:opacity-90 active:scale-95"
                 >
-                  <span>Visit Live Demo</span>
-                  <FiExternalLink className="w-3.5 h-3.5" />
+                  <span>{liveLabel}</span>
+                  <FiExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
               {project.githubUrl && (
@@ -151,10 +211,10 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                   href={project.githubUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--surface-container)] text-[var(--on-surface)] text-xs font-medium hover:bg-[var(--surface-container-high)] transition-all border border-[var(--surface-border)] active:scale-95"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--surface-border)] bg-[var(--surface-container)] px-4 py-2 text-xs font-medium text-[var(--on-surface)] transition-colors hover:bg-[var(--surface-container-high)] active:scale-95"
                 >
-                  <FiGithub className="w-3.5 h-3.5" />
-                  <span>Source Code</span>
+                  <FiGithub className="h-3.5 w-3.5" />
+                  <span>Source</span>
                 </a>
               )}
             </div>

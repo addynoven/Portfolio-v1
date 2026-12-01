@@ -34,15 +34,7 @@ export function V4ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ theme: currentTheme, toggleTheme, setTheme }}>
-      <div
-        className={`v4-root min-h-screen transition-colors duration-200 ${
-          currentTheme === "light"
-            ? "v4-light bg-[#f9fafb] text-neutral-900"
-            : "dark bg-[#0a0a0a] text-neutral-100"
-        }`}
-      >
-        {children}
-      </div>
+      <div className="v4-root min-h-screen">{children}</div>
     </ThemeContext.Provider>
   );
 }
