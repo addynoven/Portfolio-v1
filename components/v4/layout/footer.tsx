@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { PROFILE } from "@/lib/v4/constants";
 
@@ -13,6 +13,25 @@ const socials = [
 ];
 
 export function Footer() {
+  const [timeString, setTimeString] = useState("");
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const timeFormatter = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+      setTimeString(`${timeFormatter.format(now)} GMT+5:30`);
+    };
+
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <footer
       data-section="Connect"
@@ -29,6 +48,9 @@ export function Footer() {
 
         <div className="flex flex-col gap-1.5 text-left text-sm text-neutral-500 sm:text-right dark:text-neutral-400">
           <p>{PROFILE.location}</p>
+          <p className="text-xs font-mono text-neutral-400 dark:text-neutral-500">
+            {timeString || "IST GMT+5:30"}
+          </p>
           <Link
             href="/v4/colophon"
             className="text-xs font-mono text-neutral-400 transition-colors hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
