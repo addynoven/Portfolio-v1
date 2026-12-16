@@ -1,0 +1,51 @@
+.v8{--bg:#efeae0;--fg:#141210;--dim:#77706a;--acc:#e8462b;background:var(--bg);color:var(--fg);font-family:var(--font-v8-sans),system-ui,sans-serif;overflow-x:clip;min-height:100vh;position:relative}
+.v8 *,.v8 *::before,.v8 *::after{box-sizing:border-box}
+.v8 h1,.v8 h2,.v8 p{margin:0}
+.v8 a{color:inherit}
+.v8 .serif{font-family:var(--font-v8-serif),serif}
+.v8 .curtain{position:fixed;inset:0;background:var(--fg);z-index:100;display:grid;place-items:center;color:var(--bg);font:italic 400 clamp(40px,6vw,90px) var(--font-v8-serif),serif}
+.v8 nav{display:flex;justify-content:space-between;padding:22px 4vw;font-size:13px;font-weight:500;position:fixed;top:0;left:0;right:0;z-index:20;mix-blend-mode:difference;color:#fff}
+.v8 .hero{min-height:100vh;padding:16vh 4vw 6vh;display:grid;grid-template-rows:1fr auto}
+.v8 .hero h1{font:400 clamp(70px,13vw,230px)/.86 var(--font-v8-serif),serif;letter-spacing:-.035em}
+.v8 .hero h1 em{color:var(--acc)}
+.v8 .hero h1 .l{display:block;overflow:hidden}
+.v8 .hero h1 .l>span{display:inline-block}
+.v8 .hero .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4vw;font-size:15px;line-height:1.55;color:var(--dim);border-top:1px solid #1412101f;padding-top:22px}
+.v8 .hero .row b{color:var(--fg);font-weight:600;display:block}
+.v8 .list{padding:10vh 4vw}
+.v8 .list h2{font:500 13px var(--font-v8-sans),sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin-bottom:24px}
+.v8 .item{display:grid;grid-template-columns:70px 1fr auto;align-items:baseline;border-top:1px solid #1412101f;padding:26px 0;position:relative}
+.v8 .item:last-child{border-bottom:1px solid #1412101f}
+.v8 .item .t{font:400 clamp(40px,6.5vw,110px)/1 var(--font-v8-serif),serif;letter-spacing:-.03em;transition:transform .5s cubic-bezier(.2,.8,.2,1),font-style .2s}
+.v8 .item:hover .t,.v8 .item:focus-visible .t{transform:translateX(28px);font-style:italic}
+.v8 .item .n,.v8 .item .k{font-size:13px;color:var(--dim)}
+.v8 .item .d{grid-column:2/4;font-size:15px;line-height:1.5;color:var(--dim);max-width:52ch;margin-top:10px}
+.v8 .item:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.v8 .preview{position:fixed;left:0;top:0;width:340px;height:420px;border-radius:6px;pointer-events:none;z-index:30;overflow:hidden;opacity:0;transform:translate(-50%,-50%) scale(.7);transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1);display:flex;align-items:flex-end;padding:22px;color:#fff;font:italic 400 40px/1 var(--font-v8-serif),serif}
+.v8 .preview.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.v8 .preview::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,#fff5,transparent 50%),repeating-linear-gradient(135deg,#0000 0 14px,#0001 14px 15px);mix-blend-mode:overlay}
+.v8 .preview span{position:relative}
+.v8 .quote{padding:18vh 4vw;font:400 clamp(36px,5.5vw,92px)/1.02 var(--font-v8-serif),serif;letter-spacing:-.025em;max-width:24ch}
+.v8 .quote em{color:var(--acc)}
+.v8 .marq{background:var(--fg);color:var(--bg);overflow:hidden;white-space:nowrap;padding:3vh 0;font:italic 400 clamp(50px,8vw,130px)/1 var(--font-v8-serif),serif}
+.v8 .marq div{display:inline-block}
+.v8 footer{padding:14vh 4vw 6vh;display:grid;gap:6vh}
+.v8 footer h2{font:400 clamp(60px,11vw,190px)/.86 var(--font-v8-serif),serif;letter-spacing:-.035em}
+.v8 footer h2 em{color:var(--acc)}
+.v8 footer .links{display:flex;gap:4vw;font-size:18px;font-weight:500;flex-wrap:wrap}
+.v8 footer .links a{text-decoration:none;background:linear-gradient(var(--acc),var(--acc)) 0 100%/0 2px no-repeat;transition:background-size .4s}
+.v8 footer .links a:hover,.v8 footer .links a:focus-visible{background-size:100% 2px}
+.v8 a:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+@media (max-width:760px){
+  .v8 nav span:nth-child(2){display:none}
+  .v8 .hero .row{grid-template-columns:1fr;gap:16px}
+  .v8 .item{grid-template-columns:34px 1fr}
+  .v8 .item .k{grid-column:2}
+  .v8 .item .d{grid-column:2}
+  .v8 .preview{display:none}
+}
+@media (hover:none){.v8 .preview{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .v8 .curtain{display:none}
+  .v8 .item .t{transition:none}
+}
