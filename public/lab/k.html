@@ -50,7 +50,7 @@ const tl=new THREE.TextureLoader(),T=n=>{const t=tl.load("tex/"+n);t.wrapS=t.wra
 const metalD=T("metal_plate_diff.jpg"),metalN=T("metal_plate_nor_gl.jpg"),metalR=T("metal_plate_rough.jpg");
 const rustD=T("rusty_metal_02_diff.jpg"),rustN=T("rusty_metal_02_nor_gl.jpg"),rustR=T("rusty_metal_02_rough.jpg");
 [metalD,rustD].forEach(t=>t.colorSpace=THREE.SRGBColorSpace);
-new HDRLoader().load("tex/env.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromEquirectangular(h).texture;scene.environmentIntensity=.25});
+new HDRLoader().load("tex/env.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(r);const e=pm.fromEquirectangular(h).texture;scene.environment=e;scene.background=e;const q=new URLSearchParams(location.search);scene.backgroundBlurriness=+(q.get('bgb')??.05);scene.backgroundIntensity=+(q.get('bgi')??.08);scene.backgroundRotation.y=+(q.get('bgr')??0);scene.environmentIntensity=.5});
 
 // the material: red paint over steel. paint chips and peels (with a raised, lit edge), steel shows, rust eats in.
 const U={decay:{value:0},paint:{value:new THREE.Color("#b3122a")},rD:{value:rustD},rN:{value:rustN},rR:{value:rustR},mD:{value:metalD},mR:{value:metalR}};
@@ -102,7 +102,7 @@ wallMat=new THREE.MeshStandardMaterial({color:0x2a3332,roughness:.95,metalness:0
 wallMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
  diffuseColor.rgb=vec3(.05,.065,.065)*(.5+.9*dot(diffuseColor.rgb,vec3(.33)));`)};
 metalR.repeat.set(1,1);
-const wall=new THREE.Mesh(new THREE.PlaneGeometry(120,70),wallMat);wall.position.z=-1.2;wall.receiveShadow=true;scene.add(wall);
+wallMat=new THREE.ShadowMaterial({opacity:.45});const wall=new THREE.Mesh(new THREE.PlaneGeometry(120,70),wallMat);wall.position.z=-1.2;wall.receiveShadow=true;scene.add(wall);
 
 // light: key spotlight follows the cursor (like sweeping a torch over the sign), plus a cool rim
 const key=new THREE.SpotLight(0xfff1dd,320,80,.5,.7,1.6);key.position.set(-8,10,16);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;scene.add(key,key.target);
