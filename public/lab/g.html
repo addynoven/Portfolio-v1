@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · G · Decay</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<script src="data.js"></script><script src="fx.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#222;color:#111;font-family:"Inter Tight",sans-serif;overflow-x:hidden}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.mono{font:11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.hud{position:fixed;left:28px;right:28px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}.t{top:20px}.b{bottom:20px}
+.year{font:400 clamp(60px,9vw,150px)/1 Anton,sans-serif;color:#fff;mix-blend-mode:overlay;position:fixed;right:28px;bottom:10px;z-index:1;pointer-events:none;opacity:.8}
+section{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;padding:0 7vw}
+section:nth-child(even){justify-content:flex-end}
+/* readable "posters" pasted on the wall */
+.poster{background:#f3efe6;padding:34px 36px 30px;max-width:460px;box-shadow:0 18px 40px #0006,0 2px 0 #0002;transform:rotate(var(--r));position:relative}
+.poster:before{content:"";position:absolute;left:50%;top:-12px;width:90px;height:24px;margin-left:-45px;background:#e8dfc8cc;transform:rotate(-3deg)}
+.poster .mono{color:var(--c,#555)}
+.poster h2{font:400 clamp(46px,5.2vw,84px)/.92 Anton,sans-serif;text-transform:uppercase;margin:12px 0 14px;letter-spacing:.01em}
+.poster p{font-size:17px;line-height:1.5;color:#333}
+.poster .bar{height:8px;background:var(--c,#111);margin-top:22px}
+.hero .poster{max-width:640px}.hero h2{font-size:clamp(64px,9vw,150px)}
+.end a{color:#111;margin-right:16px}
+.tag{position:fixed;right:20px;top:46px;z-index:30;background:#111;color:#fff;font:10px "Space Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · G · DECAY</div>
+<canvas id="c"></canvas>
+<div class="hud t mono" style="color:#fff;mix-blend-mode:difference"><span>Aditya Sahu · Neon</span><span>Hover the wall to restore it</span><span>Bhopal</span></div>
+<div class="year" id="yr">2019</div>
+<main id="m"></main>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+const N=window.NEON,P=FX.pages(N),rot=[-1.5,1.2,-.6,2,-1.8,.8,-1.1,1.6];
+document.getElementById("m").innerHTML=P.map((p,i)=>`<section class="${i===0?"hero":""} ${i===P.length-1?"end":""}"><div class="poster" style="--r:${rot[i%8]}deg;--c:${p.c||"#111"}"><span class="mono">${p.k}</span><h2>${p.h}</h2><p>${i===P.length-1?N.links.map(([a,h])=>`<a href="${h}">${a} ↗</a>`).join(""):p.d}</p><div class="bar"></div></div></section>`).join("");
+const r=new THREE.WebGLRenderer({canvas:document.getElementById("c")});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const U={t:{value:0},age:{value:0},a:{value:1},m:{value:new THREE.Vector2(-9,-9)},heal:{value:0},scroll:{value:0},paint:{value:new THREE.Color("#2f6f8f")}};
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position,1.);}`,
+ fragmentShader:FX.noise+`uniform float t,age,a,heal,scroll;uniform vec2 m;uniform vec3 paint;varying vec2 vU;
+ // layers, top to bottom: paint -> plaster -> brick & mortar. age eats down through them, the cursor heals it back.
+ void main(){vec2 uv=vU;vec2 s=uv*vec2(a,1.);s.y+=scroll;
+  float rest=smoothstep(.22,0.,length((uv-m)*vec2(a,1.)))*heal;
+  float ag=clamp(age-rest*1.2,0.,1.4);
+  // bricks
+  vec2 b=s*vec2(9.,22.);b.x+=step(1.,mod(floor(b.y),2.))*.5;vec2 bf=fract(b),bi=floor(b);
+  float mortar=1.-smoothstep(.0,.06,min(min(bf.x,1.-bf.x)*.45,min(bf.y,1.-bf.y)));
+  vec3 brick=mix(vec3(.45,.18,.12),vec3(.62,.3,.2),h21(bi))*(.75+.35*fbm(s*30.));brick=mix(brick,vec3(.55,.52,.47)*(.8+.3*vn(s*200.)),mortar);
+  // plaster
+  float pl=fbm(s*2.4+4.);vec3 plaster=vec3(.82,.79,.72)*(.85+.2*fbm(s*25.));
+  // paint with fading and sun bleaching
+  vec3 pc=mix(paint,vec3(.8,.78,.72),smoothstep(0.,1.2,ag)*.6);pc*=.9+.15*fbm(s*12.);
+  // masks: where paint peeled, where plaster fell
+  float peel=fbm(s*3.1)+fbm(s*11.)*.15;float tP=1.05-ag*.75;float tL=1.35-ag*.7;
+  float paintOn=smoothstep(tP-.01,tP+.01,peel);float plastOn=smoothstep(tL-.012,tL+.012,pl+fbm(s*9.)*.12);
+  vec3 col=mix(brick,plaster,plastOn);
+  // bevel on the plaster break: lit top edge, shadow below
+  float pE=smoothstep(.03,0.,abs(pl+fbm(s*9.)*.12-tL));col+=vec3(.12)*pE*plastOn;col*=1.-.35*smoothstep(.0,.04,tL-(pl+fbm((s+vec2(0.,.006))*9.)*.12)+.0)*(1.-plastOn)*.6;
+  // paint on top, with a curled lighter edge and a drop shadow
+  float pEdge=smoothstep(.025,0.,abs(peel-tP));
+  col=mix(col,pc,paintOn*plastOn);col+=vec3(.25)*pEdge*paintOn*plastOn;col*=1.-pEdge*(1.-paintOn)*.4;
+  // cracks (voronoi edges) growing with age
+  vec2 cid,cc;vec2 vr=voro(s*3.5,cid,cc);float crk=smoothstep(.04,0.,vr.y)*smoothstep(.2,.7,ag+fbm(s*2.)*.4-.3);col*=1.-crk*.75;
+  // water streaks and grime from the top
+  float streak=fbm(vec2(s.x*40.,s.y*1.2))*smoothstep(.3,1.,ag);col*=1.-streak*.35*(.6+.4*uv.y);
+  // moss creeps out of cracks and the bottom
+  float moss=smoothstep(.55,.85,fbm(s*6.+9.)+crk*.4+(1.-uv.y)*.25)*smoothstep(.6,1.2,ag);col=mix(col,vec3(.18,.3,.1)*(.7+.6*vn(s*120.)),moss*.85);
+  // restored area: subtle fresh sheen
+  col+=vec3(.04)*rest;
+  col*=.75+.25*smoothstep(1.2,.2,length((uv-.5)*vec2(a,1.)));
+  gl_FragColor=vec4(col,1.);}`})));
+function rs(){r.setSize(innerWidth,innerHeight,false);U.a.value=innerWidth/innerHeight}addEventListener("resize",rs);rs();
+const m=new THREE.Vector2(-9,-9);let heal=0,inside=false;addEventListener("pointermove",e=>{m.set(e.clientX/innerWidth,1-e.clientY/innerHeight);inside=true});
+let age=0,tgt=0;addEventListener("scroll",()=>tgt=scrollY/(document.documentElement.scrollHeight-innerHeight),{passive:true});
+r.setAnimationLoop(ms=>{U.t.value=ms/1000;age+=(tgt-age)*.06;U.age.value=age*1.35;U.scroll.value=scrollY/innerHeight*.08;
+ heal+=((inside?1:0)-heal)*.05;U.heal.value=heal;U.m.value.lerp(m,.15);
+ document.getElementById("yr").textContent=Math.round(2019+age*7)+(age>.98?"":"");
+ r.render(scene,cam)});
+</script></body></html>

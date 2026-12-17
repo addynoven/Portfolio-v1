@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · J · Rust</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;600&family=Space+Mono&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#0b0d0d;color:#e9e6df;font-family:"Inter Tight",sans-serif;overflow-x:hidden}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+.mono{font:11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.hud{position:fixed;left:28px;right:28px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}.t{top:20px}.b{bottom:20px}
+#decay{height:320vh;position:relative;z-index:2}
+.cap{position:fixed;left:0;right:0;bottom:0;transition:opacity .4s;display:flex;flex-direction:column;justify-content:flex-end;padding:0 28px 8vh;pointer-events:none}
+.cap p{max-width:520px;font-size:18px;line-height:1.5;color:#c9c5bb;text-shadow:0 2px 20px #000}
+.cap .mono{color:#d64545;margin-bottom:10px}
+main{position:relative;z-index:2;background:linear-gradient(#0b0d0d00,#0b0d0d 18vh);padding:20vh 28px 10vh}
+.row{display:grid;grid-template-columns:80px 1.2fr 1fr 1.6fr;gap:24px;padding:28px 0;border-top:1px solid #ffffff1f;align-items:baseline}
+.row h3{font:400 clamp(34px,4vw,60px)/1 Anton,sans-serif;text-transform:uppercase}
+.row p{color:#a9a59c;line-height:1.5}
+.load{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d0d;z-index:40;transition:opacity .8s}
+.tag{position:fixed;right:20px;top:46px;z-index:30;background:#fff;color:#000;font:10px "Space Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · J · RUST</div>
+<div class="load mono" id="load">Loading metal…</div>
+<canvas id="c"></canvas>
+<div class="hud t mono"><span>Aditya Sahu · Neon</span><span id="yr">Fresh paint</span><span>Move the light</span></div>
+<section id="decay"><div class="cap"><span class="mono" id="cap">Software Engineer · Shap Info Tech</span><p id="capt">Built to last. Scroll and watch what time does to it.</p></div></section>
+<main id="list"></main>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {TTFLoader} from "three/addons/loaders/TTFLoader.js";
+import {Font} from "three/addons/loaders/FontLoader.js";
+import {TextGeometry} from "three/addons/geometries/TextGeometry.js";
+import {HDRLoader} from "three/addons/loaders/HDRLoader.js";
+import {EffectComposer} from "three/addons/postprocessing/EffectComposer.js";
+import {RenderPass} from "three/addons/postprocessing/RenderPass.js";
+import {UnrealBloomPass} from "three/addons/postprocessing/UnrealBloomPass.js";
+import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
+const N=window.NEON;
+document.getElementById("list").innerHTML=`<p class="mono" style="margin-bottom:30px;color:#888">Selected work</p>`+N.projects.map((p,i)=>`<div class="row"><span class="mono">${String(i+1).padStart(2,"0")}</span><h3>${p.t}</h3><span class="mono" style="color:${p.c}">${p.k}</span><p>${p.d}</p></div>`).join("")+`<div class="row"><span class="mono">→</span><h3>Say hello</h3><span></span><p>${N.links.map(([a,h])=>`<a href="${h}" style="color:#fff;margin-right:14px">${a} ↗</a>`).join("")}</p></div>`;
+
+const r=new THREE.WebGLRenderer({canvas:document.getElementById("c"),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.8;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0d0d);scene.fog=new THREE.Fog(0x0b0d0d,30,70);
+const cam=new THREE.PerspectiveCamera(32,1,.1,200);cam.position.set(0,0,26);
+const comp=new EffectComposer(r);comp.addPass(new RenderPass(scene,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(1,1),.25,.5,.85));comp.addPass(new OutputPass());
+function rs(){r.setSize(innerWidth,innerHeight,false);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();fit()}addEventListener("resize",rs);
+
+const tl=new THREE.TextureLoader(),T=n=>{const t=tl.load("tex/"+n);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+const metalD=T("metal_plate_diff.jpg"),metalN=T("metal_plate_nor_gl.jpg"),metalR=T("metal_plate_rough.jpg");
+const rustD=T("rusty_metal_02_diff.jpg"),rustN=T("rusty_metal_02_nor_gl.jpg"),rustR=T("rusty_metal_02_rough.jpg");
+[metalD,rustD].forEach(t=>t.colorSpace=THREE.SRGBColorSpace);
+new HDRLoader().load("tex/env.hdr",h=>{h.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(r);scene.environment=pm.fromEquirectangular(h).texture;scene.environmentIntensity=.25});
+
+// the material: red paint over steel. paint chips and peels (with a raised, lit edge), steel shows, rust eats in.
+const U={decay:{value:0},paint:{value:new THREE.Color("#b3122a")},rD:{value:rustD},rN:{value:rustN},rR:{value:rustR},mD:{value:metalD},mR:{value:metalR}};
+const mat=new THREE.MeshStandardMaterial({map:metalD,metalness:1,roughness:1});
+mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+ sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
+ uniform float decay;uniform vec3 paint;uniform sampler2D rD,rN,rR,mD,mR;float gPaint,gRust,gH;
+ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*vn(p);p=p*2.07+vec2(1.7,9.2);a*=.5;}return v;}
+ vec3 bumpN(vec3 sp,vec3 n,float H){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,n),R2=cross(n,sx);float det=dot(sx,R1);vec3 g=sign(det)*(dFdx(H)*R1+dFdy(H)*R2);return normalize(abs(det)*n-g);}`)
+ .replace("#include <map_fragment>",`
+  vec2 uv=vMapUv;
+  float big=fbm(uv*2.4)+fbm(uv*7.)*.18+fbm(uv*28.)*.05;           // where paint gives way
+  float tP=.12+decay*.6;                                         // threshold sinks as it ages
+  gPaint=smoothstep(tP-.006,tP+.006,big);
+  float rn=fbm(uv*2.1+7.)+fbm(uv*12.)*.25;float tR=1.35-decay*.85;
+  gRust=smoothstep(tR-.04,tR+.04,rn)*(1.-gPaint*.85)+ (1.-gPaint)*smoothstep(.4,1.,decay)*.35;gRust=clamp(gRust,0.,1.);
+  vec3 steel=vec3(.2,.24,.24)*(.8+.25*fbm(vec2(uv.x*2.,uv.y*90.)))*(.85+.2*texture2D(mD,uv*.3).r);vec3 rust=texture2D(rD,uv*1.5).rgb*vec3(.75,.5,.4);
+  // paint: slight orange peel + fading + grime in tiny pits
+  float grime=fbm(uv*40.);vec3 pc=paint*(.82+.25*fbm(uv*60.))*mix(1.,.75,decay*grime);
+  vec3 bare=mix(steel,rust,gRust);
+  diffuseColor.rgb=mix(bare,pc,gPaint);
+  // height: paint layer is thick; its edge curls up; rust is lumpy
+  float edge=smoothstep(.05,0.,abs(big-tP))*gPaint;
+  gH=gPaint*1.+edge*1.2+gRust*(texture2D(rD,uv*1.5).r*1.4)+fbm(uv*80.)*.08*gPaint;`)
+ .replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+  roughnessFactor=mix(mix((.38+.22*fbm(vec2(uv.x*3.,uv.y*120.))),texture2D(rR,uv*1.5).g,gRust),.38+decay*.25,gPaint);`)
+ .replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
+  metalnessFactor=mix(mix(1.,.25,gRust),0.,gPaint);`)
+ .replace("#include <normal_fragment_maps>",`#include <normal_fragment_maps>
+  normal=bumpN(-vViewPosition,normal,gH*.014);`)};
+
+let word,wallMat;
+function fit(){if(!word)return;const s=Math.min(1,(cam.aspect)/1.55);word.scale.setScalar(s)}
+new TTFLoader().load("tex/Anton.ttf",json=>{const font=new Font(json);
+ const g=new TextGeometry("NEON",{font,size:5.2,depth:1.1,curveSegments:10,bevelEnabled:true,bevelThickness:.16,bevelSize:.11,bevelSegments:4});
+ g.computeBoundingBox();const bb=g.boundingBox;g.translate(-(bb.max.x+bb.min.x)/2,-(bb.max.y+bb.min.y)/2,0);
+ g.applyMatrix4(new THREE.Matrix4().makeShear(0,0,.18,0,0,0));       // italic lean like a stencil sign
+ // UVs in world-ish scale so textures read at the right size
+ const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.22,uv.getY(i)*.22);
+ word=new THREE.Mesh(g,mat);word.castShadow=true;word.receiveShadow=true;scene.add(word);fit();
+ document.getElementById("load").style.opacity=0;setTimeout(()=>document.getElementById("load").remove(),900)});
+
+// wall behind: dark painted concrete-ish, catches the letters' shadow
+wallMat=new THREE.MeshStandardMaterial({color:0x2a3332,roughness:.95,metalness:0,map:rustD,roughnessMap:metalR});
+wallMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+ diffuseColor.rgb=vec3(.05,.065,.065)*(.5+.9*dot(diffuseColor.rgb,vec3(.33)));`)};
+metalR.repeat.set(1,1);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(120,70),wallMat);wall.position.z=-1.2;wall.receiveShadow=true;scene.add(wall);
+
+// light: key spotlight follows the cursor (like sweeping a torch over the sign), plus a cool rim
+const key=new THREE.SpotLight(0xfff1dd,320,80,.5,.7,1.6);key.position.set(-8,10,16);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;scene.add(key,key.target);
+const rim=new THREE.DirectionalLight(0x9fd8ff,1.2);rim.position.set(10,-4,6);scene.add(rim);scene.add(new THREE.AmbientLight(0x334044,.6));
+// dust in the light
+const dn=900,dp=new Float32Array(dn*3);for(let i=0;i<dn;i++){dp[i*3]=(Math.random()-.5)*40;dp[i*3+1]=(Math.random()-.5)*24;dp[i*3+2]=Math.random()*14}
+const dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.BufferAttribute(dp,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:.05,color:0xcfc6b0,transparent:true,opacity:.55,depthWrite:false}));scene.add(dust);
+
+const m=new THREE.Vector2(-.3,.4),mt=m.clone();addEventListener("pointermove",e=>mt.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1));
+let dec=0;const caps=[["Day one","Built to last. Scroll and watch what time does to it."],["A few years","Chips first. Every app I ship gets used hard."],["Long after","Paint goes, steel stays. The work underneath is what counts."],["Still standing","Rust is just proof it was out there doing its job."]];
+rs();
+r.setAnimationLoop(ms=>{const t=ms/1000;
+ const el=document.getElementById("decay"),tgt=Math.min(1,Math.max(0,scrollY/(el.offsetHeight-innerHeight)));dec+=(tgt-dec)*.06;const FD=new URLSearchParams(location.search).get("d");if(FD!==null)dec=+FD;U.decay.value=dec;
+ m.lerp(mt,.06);key.position.set(m.x*14,m.y*9+4,15);key.target.position.set(m.x*3,m.y*2,0);
+ if(word){word.rotation.y=m.x*.08;word.rotation.x=-m.y*.05;word.position.y=Math.sin(t*.6)*.05+ (scrollY>el.offsetHeight-innerHeight? (scrollY-(el.offsetHeight-innerHeight))/innerHeight*8:0)}
+ cam.position.z=26-dec*3;
+ const a=dust.geometry.attributes.position;for(let i=0;i<dn;i++){a.array[i*3+1]+=.004+Math.sin(t+i)*.002;a.array[i*3]+=Math.sin(t*.3+i*.7)*.003;if(a.array[i*3+1]>12)a.array[i*3+1]=-12}a.needsUpdate=true;
+ const ci=Math.min(3,Math.floor(dec*4));document.getElementById("yr").textContent=caps[ci][0];document.getElementById("capt").textContent=caps[ci][1];
+ document.querySelector(".cap").style.opacity=scrollY>el.offsetHeight-innerHeight*1.2?0:1;
+ comp.render()});
+</script></body></html>

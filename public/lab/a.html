@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · A · Gravity</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/matter-js@0.20.0/build/matter.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root{--bg:#f1efe9;--ink:#111;--mut:#6b675e}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",sans-serif;overflow-x:hidden}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+nav{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:20px 28px;z-index:20;pointer-events:none}
+nav *{pointer-events:auto}
+.world{position:relative;height:100vh;overflow:hidden;cursor:grab;user-select:none;touch-action:pan-y}
+.world:active{cursor:grabbing}
+.body{position:absolute;left:0;top:0;will-change:transform;display:grid;place-items:center;white-space:nowrap}
+.L{font-weight:800;font-size:clamp(90px,15vw,250px);line-height:.8;letter-spacing:-.04em}
+.chip{font:600 14px "JetBrains Mono";padding:12px 18px;border-radius:99px;border:2px solid var(--ink);background:var(--bg)}
+.chip.f{background:var(--ink);color:var(--bg)}
+.ball{border-radius:50%}
+.hint{position:absolute;left:28px;bottom:26px;z-index:5;color:var(--mut)}
+.ctl{position:absolute;right:28px;bottom:22px;z-index:5;display:flex;gap:8px}
+.ctl button{font:600 12px "JetBrains Mono";text-transform:uppercase;letter-spacing:.06em;border:2px solid var(--ink);background:var(--bg);padding:10px 14px;border-radius:99px;cursor:pointer}
+.ctl button:hover{background:var(--ink);color:var(--bg)}
+.intro{position:absolute;left:28px;top:84px;max-width:420px;z-index:5;font-size:20px;line-height:1.3;color:var(--mut);pointer-events:none}
+.intro b{color:var(--ink)}
+section.txt{padding:16vh 28px 8vh;max-width:1100px}
+section.txt h2{font-size:clamp(40px,6vw,96px);line-height:.95;letter-spacing:-.03em;font-weight:800}
+section.txt p{margin-top:24px;font-size:22px;line-height:1.4;color:var(--mut);max-width:640px}
+.proj .body{flex-direction:column;align-items:flex-start;justify-content:space-between;display:flex;padding:22px;border-radius:22px;color:#111;cursor:grab;white-space:normal}
+.proj .body h3{font-size:30px;line-height:1;letter-spacing:-.02em;font-weight:800}
+.proj .body p{font-size:14px;line-height:1.35;max-width:240px;opacity:.8}
+.proj .body .mono{font-size:11px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--ink);margin:0 28px}
+.stats div{padding:28px 0;border-right:2px solid var(--ink)}.stats div:last-child{border:0;padding-left:28px}.stats div:nth-child(2){padding-left:28px}
+.stats b{display:block;font-size:clamp(48px,7vw,110px);letter-spacing:-.04em;line-height:1}
+.tl{margin:10vh 28px 0;border-top:2px solid var(--ink)}
+.tl div{display:grid;grid-template-columns:140px 1fr 1fr;padding:20px 0;border-bottom:2px solid var(--ink);font-size:22px}
+footer{margin-top:14vh;background:var(--ink);color:var(--bg);padding:12vh 28px 40px}
+footer h2{font-size:clamp(60px,12vw,200px);letter-spacing:-.05em;line-height:.85;font-weight:800}
+footer .links{display:flex;gap:28px;margin-top:40px;flex-wrap:wrap}footer a{color:var(--bg)}
+.tag{position:fixed;right:20px;top:60px;z-index:30;background:#111;color:#fff;font:600 10px "JetBrains Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · A · GRAVITY</div>
+<nav class="mono"><span>Neon ®</span><span id="clock"></span><a href="#contact" style="color:inherit">Contact</a></nav>
+
+<div class="world" id="hero">
+ <p class="intro" id="intro"></p>
+ <span class="hint mono">Drag · throw · stack everything ↗</span>
+ <div class="ctl"><button id="flip">Flip gravity</button><button id="drop">Drop more</button><button id="shake">Shake</button></div>
+</div>
+
+<section class="txt"><h2>Nothing here is fixed in place.</h2><p>Most of what I build is the same idea: take something heavy and make it feel light in the hand. Throw the projects around below, they are real.</p></section>
+
+<div class="world proj" id="proj" style="height:110vh"><span class="hint mono">Projects · grab a card</span></div>
+
+<div class="stats" id="stats"></div>
+<div class="tl" id="tl"></div>
+
+<footer id="contact"><p class="mono" style="opacity:.6">Say hi</p><h2>Let's make<br>things fall<br>into place.</h2><div class="links mono" id="links"></div></footer>
+
+<script>
+const N=window.NEON,{Engine,Bodies,Composite,Body,Mouse,MouseConstraint,Events,Runner}=Matter;
+document.getElementById("intro").innerHTML=`<b>${N.name}</b> — ${N.role.toLowerCase()} at <b>${N.company}</b>, ${N.place}. Builds apps people actually keep installed.`;
+setInterval(()=>document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})+" IST",1000);
+
+function makeWorld(el,{gy=1.1}={}){
+ const eng=Engine.create();eng.gravity.y=gy;const W=()=>el.clientWidth,H=()=>el.clientHeight;
+ let walls=[];function buildWalls(){Composite.remove(eng.world,walls);const t=200,w=W(),h=H();
+  walls=[Bodies.rectangle(w/2,h+t/2,w*3,t,{isStatic:true}),Bodies.rectangle(w/2,-t/2,w*3,t,{isStatic:true}),Bodies.rectangle(-t/2,h/2,t,h*4,{isStatic:true}),Bodies.rectangle(w+t/2,h/2,t,h*4,{isStatic:true})];Composite.add(eng.world,walls)}
+ buildWalls();addEventListener("resize",buildWalls);
+ const items=[];
+ function add(node,x,y,{circle=false,angle=0,restitution=.35}={}){el.appendChild(node);const r=node.getBoundingClientRect();const w=r.width,h=r.height;
+  const b=circle?Bodies.circle(x,y,w/2,{restitution,friction:.2,density:.002}):Bodies.rectangle(x,y,w,h,{restitution,friction:.3,chamfer:{radius:Math.min(w,h)*.18},density:.002});
+  Body.setAngle(b,angle);Composite.add(eng.world,b);items.push({b,node,w,h});return b}
+ const mouse=Mouse.create(el);mouse.element.removeEventListener("wheel",mouse.mousewheel);mouse.element.removeEventListener("DOMMouseScroll",mouse.mousewheel);
+ const mc=MouseConstraint.create(eng,{mouse,constraint:{stiffness:.2,render:{visible:false}}});Composite.add(eng.world,mc);
+ let active=false;new IntersectionObserver(([e])=>active=e.isIntersecting).observe(el);
+ (function tick(){requestAnimationFrame(tick);if(!active)return;Engine.update(eng,1000/60);
+  for(const it of items){const {x,y}=it.b.position;it.node.style.transform=`translate(${x-it.w/2}px,${y-it.h/2}px) rotate(${it.b.angle}rad)`}})();
+ return {eng,add,items,W,H}
+}
+
+// hero
+const hero=makeWorld(document.getElementById("hero"));
+const word="NEON";const palette=["#ff4d2e","#2e6bff","#ffc72e","#19b36b","#e94fd0","#111"];
+function letters(){[...word].forEach((ch,i)=>{const d=document.createElement("div");d.className="body L";d.textContent=ch;
+ hero.add(d,hero.W()*(.2+i*.2),120+i*40,{angle:(Math.random()-.5)*.6})})}
+const chips=["Kotlin","Compose","TypeScript","Next.js","Node","Python","Three.js","Postgres","Android","Shopify","GSAP","Rust-curious","Open source","3,434 commits"];
+function drop(n=chips.length){for(let i=0;i<n;i++){const d=document.createElement("div");
+ if(Math.random()<.22){const s=40+Math.random()*60;d.className="body ball";d.style.cssText=`width:${s}px;height:${s}px;background:${palette[i%palette.length]}`;hero.add(d,60+Math.random()*(hero.W()-120),40+Math.random()*hero.H()*.3,{circle:true,restitution:.7})}
+ else{d.className="body chip"+(Math.random()<.3?" f":"");d.textContent=chips[i%chips.length];hero.add(d,80+Math.random()*(hero.W()-160),40+Math.random()*hero.H()*.35,{angle:(Math.random()-.5)*1.4})}}}
+letters();setTimeout(()=>drop(),500);
+document.getElementById("flip").onclick=()=>hero.eng.gravity.y*=-1;
+document.getElementById("drop").onclick=()=>{if(hero.eng.gravity.y<0)hero.eng.gravity.y*=-1;drop(8)};
+document.getElementById("shake").onclick=()=>hero.items.forEach(({b})=>Body.setVelocity(b,{x:(Math.random()-.5)*30,y:-15-Math.random()*20}));
+// scroll tilts gravity a little: the page "leans" as you scroll
+let lastY=scrollY;addEventListener("scroll",()=>{const dy=scrollY-lastY;lastY=scrollY;hero.eng.gravity.x=Math.max(-1,Math.min(1,dy*.02));clearTimeout(window._g);window._g=setTimeout(()=>hero.eng.gravity.x=0,120)},{passive:true});
+
+// projects: cards fall in when the section comes into view
+const proj=makeWorld(document.getElementById("proj"),{gy:1});let fell=false;
+new IntersectionObserver(([e])=>{if(!e.isIntersecting||fell)return;fell=true;
+ N.projects.forEach((p,i)=>setTimeout(()=>{const d=document.createElement("div");d.className="body";d.style.cssText=`width:300px;height:220px;background:${p.c}`;
+  d.innerHTML=`<span class="mono">${String(i+1).padStart(2,"0")} · ${p.k}</span><h3>${p.t}</h3><p>${p.d}</p>`;
+  proj.add(d,proj.W()*(.15+.7*Math.random()),130,{angle:(Math.random()-.5)*.8,restitution:.2})},i*260))},{threshold:.35}).observe(document.getElementById("proj"));
+
+document.getElementById("stats").innerHTML=N.stats.map(([a,b])=>`<div><b>${a}</b><span class="mono">${b}</span></div>`).join("");
+document.getElementById("tl").innerHTML=N.timeline.map(([y,r,c])=>`<div><span class="mono">${y}</span><span>${r}</span><span style="color:var(--mut)">${c}</span></div>`).join("");
+document.getElementById("links").innerHTML=N.links.map(([a,h])=>`<a href="${h}">${a} ↗</a>`).join("");
+</script></body></html>

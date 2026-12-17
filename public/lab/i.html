@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · I · Crumble</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;800&family=Space+Mono&display=swap" rel="stylesheet">
+<script src="data.js"></script><script src="fx.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#000;font-family:"Inter Tight",sans-serif}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#track{height:900vh}
+.mono{font:11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.hud{position:fixed;left:28px;right:28px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;color:#fff;mix-blend-mode:difference}.t{top:20px}
+.hud a{color:#fff;pointer-events:auto;margin-left:16px}
+.tag{position:fixed;right:20px;top:46px;z-index:30;background:#fff;color:#000;font:10px "Space Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · I · CRUMBLE</div>
+<canvas id="c"></canvas><div id="track"></div>
+<div class="hud t mono"><span>Aditya Sahu · Neon</span><span id="st"></span><span id="lk"></span></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+const N=window.NEON,P=FX.pages(N);document.getElementById("lk").innerHTML=N.links.map(([a,h])=>`<a href="${h}">${a}</a>`).join("");
+const cA=document.createElement("canvas"),cB=document.createElement("canvas");const tA=new THREE.CanvasTexture(cA),tB=new THREE.CanvasTexture(cB);
+[tA,tB].forEach(t=>{t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false});
+const r=new THREE.WebGLRenderer({canvas:document.getElementById("c")});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const U={t:{value:0},crack:{value:0},fall:{value:0},a:{value:1},A:{value:tA},B:{value:tB},org:{value:new THREE.Vector2(.5,.5)},glow:{value:new THREE.Color()},m:{value:new THREE.Vector2(-1,-1)}};
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position,1.);}`,
+ fragmentShader:FX.noise+`uniform float t,crack,fall,a;uniform sampler2D A,B;uniform vec2 org,m;uniform vec3 glow;varying vec2 vU;
+ // stone slab: two-tone grain with pits; the page text is "carved" (darker, inset with a lit lower edge)
+ vec3 stone(vec2 uv,float hue){vec2 s=uv*vec2(a,1.);float g=fbm(s*5.),p=smoothstep(.62,.7,vn(s*90.));
+  vec3 c=mix(vec3(.74,.72,.68),vec3(.58,.56,.53),g);c=mix(c,vec3(.5,.48,.46),fbm(s*1.5+hue)*.5);return c*(1.-p*.25);}
+ vec3 slab(sampler2D T,vec2 uv,float hue){vec2 px=1./vec2(1600.,1000.);float tx=texture2D(T,uv).a,up=texture2D(T,uv+vec2(0.,px.y*2.5)).a;
+  vec3 c=stone(uv,hue);c*=1.-tx*.62;c+=vec3(.25)*clamp(up-tx,0.,1.);return c;}
+ void main(){vec2 uv=vU;vec2 s=uv*vec2(a,1.)*7.;vec2 cid,cc;vec2 vr=voro(s,cid,cc);
+  vec2 cc_uv=cc/vec2(a*7.,7.);float dist=length((cc_uv-org)*vec2(a,1.));
+  float cellT=dist*.9+h21(cid)*.35;               // when this cell lets go
+  float k=clamp((fall*1.9-cellT)/.55,0.,1.);       // 0 = still on the wall, 1 = gone
+  float drop=k*k;float sc=1.-drop*.55;vec2 dropOff=vec2((h21(cid+3.)-.5)*.08,-drop*.6);
+  // inverse-map this pixel back into the falling piece
+  vec2 src=cc_uv+(uv-cc_uv-dropOff)/sc;vec2 cid2,cc2;vec2 vr2=voro(src*vec2(a,1.)*7.,cid2,cc2);
+  bool inPiece=k<1.&&all(equal(cid2,cid))&&vr2.y>.02;
+  // glowing core visible through cracks and holes (the next page waits behind it)
+  vec3 behind=slab(B,uv,7.)*.95;
+  float cr=smoothstep(.06,.0,vr.y)*smoothstep(0.,.25,crack*1.5-dist*1.2+fbm(s*.6)*.3);
+  vec3 col;
+  if(k<=0.){col=slab(A,uv,0.);float e=smoothstep(.035,0.,vr.y)*cr;col=mix(col,vec3(.08,.05,.04),e);col+=glow*e*(1.5+sin(t*3.+h21(cid)*9.)*.5)*smoothstep(.015,0.,vr.y);}
+  else if(inPiece){col=slab(A,src,0.)*(1.-drop*.85);col*=.85+.15*dot(normalize(vec2(1,1)),normalize(src-cc_uv+.001));}
+  else{col=behind;float hole=smoothstep(.0,.25,k);col=mix(col,col*.45,1.-hole);col+=glow*.25*(1.-hole);}
+  // dust where pieces broke off
+  vec2 dp=uv*vec2(a,1.)*120.+vec2(0.,t*2.);float du=step(.99,h21(floor(dp)))*smoothstep(.4,0.,length(fract(dp)-.5))*smoothstep(0.,.3,k)*smoothstep(1.,.5,k);
+  col+=vec3(.8,.75,.7)*du*.6;
+  gl_FragColor=vec4(col,1.);}`})));
+function rs(){r.setSize(innerWidth,innerHeight,false);U.a.value=innerWidth/innerHeight;cur=-1}addEventListener("resize",rs);
+let cur=-1;function setPair(i){if(i===cur)return;cur=i;FX.paint(cA,P[i],{ink:"#000"});FX.paint(cB,P[Math.min(P.length-1,i+1)],{ink:"#000"});tA.needsUpdate=tB.needsUpdate=true;
+ U.glow.value.set(P[Math.min(P.length-1,i+1)].c||"#ff7a2a");const o=[[.7,.4],[.3,.6],[.5,.3],[.2,.3],[.8,.7],[.5,.6],[.4,.4]][i%7];U.org.value.set(o[0],o[1])}
+rs();
+let prog=0,target=0;addEventListener("scroll",()=>target=scrollY/(document.documentElement.scrollHeight-innerHeight)*(P.length-1),{passive:true});
+document.fonts.ready.then(()=>{cur=-1});
+r.setAnimationLoop(ms=>{U.t.value=ms/1000;prog+=(target-prog)*.08;let i=Math.min(P.length-2,Math.floor(prog)),f=prog-i;if(prog>=P.length-1){i=P.length-2;f=1}
+ setPair(i);U.crack.value=Math.min(1,Math.max(0,(f-.25)/.3));U.fall.value=Math.min(1,Math.max(0,(f-.5)/.5));
+ document.getElementById("st").textContent=f<.25?"Scroll":f<.55?"Cracking…":f<1?"Falling apart":"";
+ r.render(scene,cam)});
+</script></body></html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · H2 · Burn (scrolling site)</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;600;800&family=Space+Mono&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+:root{--ink:#1b1712;--g:clamp(20px,5vw,72px);--acc:#b4380e;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:56px}
+body{background:#0a0604;color:var(--ink);font:400 17px/1.6 "Inter Tight",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.mono{font:500 11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.serif{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400}
+
+/* nav */
+nav{position:sticky;top:0;z-index:30;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--g);background:rgba(236,228,211,.94);backdrop-filter:blur(6px);border-bottom:1px solid rgba(27,23,18,.25)}
+nav b{font:italic 400 22px "Instrument Serif",serif}
+nav div{display:flex;gap:20px}
+nav a{text-decoration:none;opacity:.8}nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+nav .soc{display:flex;gap:18px;padding-left:20px;border-left:1px solid rgba(27,23,18,.25)}
+
+/* paper sheets: each is a page; the burn is the seam between them */
+.sheet{position:relative;padding:64px var(--g) 110px;background-color:var(--paper);
+  background-image:var(--noise),radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.35),transparent 60%),radial-gradient(90% 70% at 100% 100%,rgba(120,80,30,.1),transparent 70%)}
+.sheet+.sheet{margin-top:-56px;padding-top:150px}
+#s1{--paper:#efe7d6;z-index:4;min-height:calc(100vh + 40px)}
+#s2{--paper:#f3ecdc;z-index:3}#s3{--paper:#eee5d2;z-index:2}#s4{--paper:#f2ead9;z-index:1;padding-bottom:70px}
+.in{max-width:1180px;margin:0 auto}
+.mast{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:3px double rgba(27,23,18,.8);margin-bottom:44px}
+.mast .serif{font-size:26px;text-transform:none;letter-spacing:0}
+.mast span:nth-child(2){opacity:.55}
+.kick{display:flex;align-items:center;gap:14px;opacity:.78}
+.kick:before{content:"";width:40px;height:4px;background:var(--acc)}
+h1{font:italic 400 min(13vw,190px)/.92 "Instrument Serif",serif;margin:18px 0 26px;letter-spacing:-.01em}
+h2{font:italic 400 clamp(44px,7vw,96px)/.95 "Instrument Serif",serif;margin:14px 0 40px}
+.lede{max-width:560px;font-size:clamp(16px,1.5vw,20px);line-height:1.6;opacity:.88}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chips span{padding:3px 12px;border:1px solid rgba(27,23,18,.6);border-radius:99px;opacity:.85}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
+@media(min-width:980px){.hero{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+.box{border:1px solid var(--ink);padding:0 18px 6px;position:relative;background:rgba(255,255,255,.18)}
+.box:before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;background:var(--acc)}
+.box h3{padding:18px 0 10px;opacity:.85}
+.box div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid rgba(27,23,18,.25)}
+.box div span:first-child{font-size:14px;opacity:.7}.box div span:last-child{font:italic 400 28px "Instrument Serif",serif}
+.hint{margin-top:44px;opacity:.6}
+
+/* projects */
+.grid{display:grid;grid-template-columns:1fr;gap:22px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+.card{position:relative;padding:26px 24px 24px;border:1px solid rgba(27,23,18,.35);background:rgba(255,255,255,.2);transition:transform .25s,box-shadow .25s,border-color .25s;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c)}
+.card:after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:linear-gradient(90deg,#ff5a14,#ffc15a);box-shadow:0 0 10px 1px rgba(255,110,20,.8);transition:width .55s cubic-bezier(.2,.7,.2,1)}
+.card:hover{transform:translateY(-3px);border-color:rgba(27,23,18,.7);box-shadow:0 10px 24px -14px rgba(60,30,10,.5)}
+.card:hover:after{width:100%}
+.card .no{display:flex;justify-content:space-between;opacity:.7}
+.card h3{font:italic 400 clamp(34px,4vw,50px)/1 "Instrument Serif",serif;margin:18px 0 12px}
+.card p{opacity:.85;max-width:44ch}
+.card .chips{margin-top:18px}.card .chips span{font-size:10px;padding:2px 10px}
+
+/* timeline */
+.row{display:grid;grid-template-columns:1fr;gap:4px 24px;align-items:baseline;padding:22px 0;border-top:1px solid rgba(27,23,18,.3)}
+.row:last-child{border-bottom:1px solid rgba(27,23,18,.3)}
+.row .y{opacity:.65}.row .r{font:italic 400 clamp(28px,4vw,48px)/1.05 "Instrument Serif",serif}
+.row .co{opacity:.75}
+@media(min-width:760px){.row{grid-template-columns:150px 1fr 240px}.row .co{grid-column:3;text-align:right}}
+
+/* contact */
+.mail{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:34px}
+.mail a{font:italic 400 clamp(30px,4.5vw,54px)/1.1 "Instrument Serif",serif;text-decoration:none;border-bottom:2px solid var(--acc);transition:color .2s}
+.mail a:hover{color:var(--acc)}
+.end{margin-top:90px;padding-top:14px;border-top:1px solid rgba(27,23,18,.5);display:flex;justify-content:space-between;gap:12px;opacity:.6}
+
+canvas#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
+.tag{position:fixed;right:12px;bottom:12px;z-index:50;background:#000;color:#fff;font:10px "Space Mono";padding:5px 10px;border-radius:99px;letter-spacing:.1em;pointer-events:none;opacity:.85}
+@media(max-width:600px){h1{font-size:18vw}.mast .serif{white-space:nowrap}.tag{display:none}nav .soc{display:none}nav div{gap:14px}.tag{font-size:9px;padding:4px 8px}.mast span:nth-child(2){display:none}.sheet+.sheet{padding-top:130px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.card:after{transition:none}}
+</style></head><body>
+<nav class="mono"><b>Aditya Sahu</b><div><a href="#s2">Work</a><a href="#s3">Timeline</a><a href="#s4">Contact</a><span class="soc" id="soc"></span></div></nav>
+
+<header class="sheet" id="s1"><div class="in">
+  <div class="mast mono"><span class="serif">The Neon Papers</span><span>Burn after reading</span><span>No. 01 · Bhopal Edition</span></div>
+  <div class="hero"><div>
+    <div class="kick mono" id="k0"></div>
+    <h1 id="name"></h1>
+    <p class="lede">I build Android apps, SDKs and storefronts that people keep installed. Scroll on: each page burns away into the next, and the pages stay readable the whole way.</p>
+    <div class="chips mono" id="skills"></div>
+    <p class="hint mono">Click anywhere to drop an ember ↯</p>
+  </div>
+  <aside class="box"><h3 class="mono">By the numbers</h3><span id="stats"></span></aside></div>
+</div></header>
+
+<section class="sheet" id="s2"><div class="in">
+  <div class="mast mono"><span class="serif">The Neon Papers</span><span>Selected work</span><span>No. 02</span></div>
+  <div class="kick mono">The portfolio</div><h2>Things I’ve shipped</h2>
+  <div class="grid" id="work"></div>
+</div></section>
+
+<section class="sheet" id="s3"><div class="in">
+  <div class="mast mono"><span class="serif">The Neon Papers</span><span>Career</span><span>No. 03</span></div>
+  <div class="kick mono">Where I’ve been</div><h2>Timeline</h2>
+  <div id="tl"></div>
+</div></section>
+
+<section class="sheet" id="s4"><div class="in">
+  <div class="mast mono"><span class="serif">The Neon Papers</span><span>Classifieds</span><span>No. 04</span></div>
+  <div class="kick mono">What’s left</div><h2>Say hello.</h2>
+  <p class="lede">Write to me about Android apps, SDKs, storefronts, or anything that should stay installed.</p>
+  <div class="mail" id="mail"></div>
+  <div class="end mono"><span>End of issue</span><span>Click anywhere to drop an ember</span></div>
+</div></section>
+
+<canvas id="fx"></canvas><div class="tag">v10 · H2 · BURN · SCROLLING SITE</div>
+<script>
+const N = window.NEON, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+// ---------- content ----------
+$("soc").innerHTML = N.links.slice(0, 3).map(([a, h]) => `<a href="${h}" target="_blank" rel="noopener">${a}</a>`).join("");
+$("k0").textContent = `${N.role} · ${N.company} · ${N.place}`;
+$("name").textContent = N.name;
+$("skills").innerHTML = ["Android", "Kotlin", "TypeScript", "Next.js", "Python"].map(s => `<span>${s}</span>`).join("");
+$("stats").innerHTML = N.stats.map(s => `<div><span>${esc(s[1])}</span><span>${esc(s[0])}</span></div>`).join("");
+$("work").innerHTML = N.projects.map((p, i) => `<article class="card" style="--c:${p.c}">
+  <div class="no mono"><span>${String(i + 1).padStart(2, "0")} / ${String(N.projects.length).padStart(2, "0")}</span><span>${esc(p.k.split(" · ")[0])}</span></div>
+  <h3>${esc(p.t)}</h3><p>${esc(p.d)}</p>
+  <div class="chips mono">${p.k.split(" · ").map(c => `<span>${esc(c)}</span>`).join("")}</div></article>`).join("");
+$("tl").innerHTML = N.timeline.map(t => `<div class="row"><span class="y mono">${esc(t[0])}</span><span class="r">${esc(t[1])}</span><span class="co mono">${esc(t[2])}</span></div>`).join("");
+$("mail").innerHTML = N.links.map(([a, h]) => `<a href="${h}" target="_blank" rel="noopener">${a}</a>`).join("");
+
+// ---------- burn ----------
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = $("fx"), cx = cv.getContext("2d");
+const sheets = [...document.querySelectorAll(".sheet")];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const n1 = (x, sd) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i + sd * 91.7) * (1 - u) + hash(i + 1 + sd * 91.7) * u; };
+const fbm1 = (x, sd) => n1(x, sd) * .55 + n1(x * 2.3, sd + 3) * .3 + n1(x * 5.7, sd + 7) * .15;
+
+let W = 0, H = 0, DPR = 1, seams = [];
+const STEP = 6;
+function layout() {
+  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  const old = seams; seams = [];
+  for (let i = 0; i < sheets.length - 1; i++) {
+    const A = sheets[i], w = A.clientWidth, n = Math.ceil(w / STEP) + 1;
+    const s = { A, w, n, h: A.offsetHeight, yb: A.getBoundingClientRect().bottom + scrollY, dir: i % 2 ? -1 : 1, p: old[i] ? old[i].p : 0, drawn: -1,
+      D: new Float32Array(n), Wd: new Float32Array(n), F: new Float32Array(n) };
+    for (let k = 0; k < n; k++) {
+      s.D[k] = 10 + 34 * Math.pow(fbm1(k * .07, i * 5 + 1), 1.4) + 12 * n1(k * .35, i * 5 + 2);   // how deep the paper has eaten away
+      s.Wd[k] = 2.2 + 4 * n1(k * .22, i * 5 + 3);                                              // char band width
+      s.F[k] = n1(k * .5, i * 5 + 4);
+    }
+    seams.push(s);
+  }
+}
+const front = s => s.dir > 0 ? s.p * (s.w + 260) - 130 : s.w + 130 - s.p * (s.w + 260);
+const behind = (s, x, fx) => s.dir > 0 ? fx - x : x - fx;
+const burnt = (s, k, fx) => ss(0, 100, behind(s, k * STEP, fx));
+
+function clip(s) {
+  const fx = front(s); let pts = `0px 0px,${s.w}px 0px,${s.w}px ${s.h}px`;
+  for (let k = s.n - 1; k >= 0; k--) pts += `,${Math.min(s.w, k * STEP)}px ${(s.h - s.D[k] * burnt(s, k, fx)).toFixed(1)}px`;
+  s.A.style.clipPath = `polygon(${pts},0px ${s.h}px)`;
+}
+
+// sparks: few, small, round, short-lived
+const sparks = [];
+function spark(x, y, up = 1) {
+  if (RM || sparks.length > 70) return;
+  const L = .9 + Math.random() * 1.1;
+  sparks.push({ x, y, vx: (Math.random() - .5) * 22, vy: -(26 + Math.random() * 46) * up, l: L, L, s: .7 + Math.random() * 1.2, k: Math.random() * 9 });
+}
+// click embers: a thin glowing ring that creeps outward, then cools. Content stays readable inside it.
+const embers = [];
+function drop(x, y, R) { embers.push({ x, y, t0: performance.now() / 1000, R: R || 34 + Math.random() * 26, sd: Math.random() * 50 }); }
+addEventListener("click", e => { if (e.target.closest("a,button")) return; drop(e.clientX + scrollX, e.clientY + scrollY); });
+
+function edgePath(s, y0, fx, from, to) {
+  cx.beginPath();
+  for (let k = from; k <= to; k++) { const x = k * STEP, y = y0 - s.D[k] * burnt(s, k, fx); k === from ? cx.moveTo(x, y) : cx.lineTo(x, y); }
+}
+function bandPoly(s, y0, fx, mul, off = 0) {
+  cx.beginPath();
+  for (let k = 0; k < s.n; k++) { const x = k * STEP, b = burnt(s, k, fx), y = y0 - s.D[k] * b - off; k ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+  for (let k = s.n - 1; k >= 0; k--) { const x = k * STEP, b = burnt(s, k, fx), y = y0 - s.D[k] * b - off - s.Wd[k] * b * mul; cx.lineTo(x, y); }
+  cx.closePath();
+}
+function drawSeam(s, t) {
+  const y0 = s.yb - scrollY; if (y0 < -80 || y0 > H + 90) return;
+  const fx = front(s), last = s.n - 1;
+  cx.save(); cx.beginPath(); cx.rect(0, y0 - 90, s.w, 190); cx.clip();
+  // 1. shadow the lifted edge throws on the page beneath
+  cx.save(); edgePath(s, y0, fx, 0, last); cx.lineTo(s.w, y0 + 90); cx.lineTo(0, y0 + 90); cx.closePath(); cx.clip();
+  cx.lineJoin = "round"; cx.strokeStyle = "rgba(28,14,5,.04)";
+  for (const lw of [30, 26, 22, 18, 14, 10, 7, 4]) { edgePath(s, y0, fx, 0, last); cx.lineWidth = lw; cx.stroke(); }
+  cx.restore();
+  // 2. soft scorch on the paper just before the edge, then the char band (narrow, ragged)
+  cx.save(); cx.filter = "blur(7px)"; cx.fillStyle = "rgba(150,92,36,.3)"; bandPoly(s, y0, fx, 6); cx.fill(); cx.restore();
+  cx.save(); cx.filter = "blur(1.5px)"; cx.fillStyle = "rgba(78,40,14,.7)"; bandPoly(s, y0, fx, 2.2); cx.fill(); cx.restore();
+  cx.fillStyle = "#150c07"; bandPoly(s, y0, fx, 1); cx.fill();
+  // 3. the paper curls a hair: a thin lit lip along the top of the char
+  cx.strokeStyle = "rgba(255,247,228,.55)"; cx.lineWidth = 1; cx.beginPath();
+  for (let k = 0; k < s.n; k++) { const b = burnt(s, k, fx), x = k * STEP, y = y0 - s.D[k] * b - s.Wd[k] * b - 1.3; k ? cx.lineTo(x, y) : cx.moveTo(x, y); }
+  cx.stroke();
+  // 4. faint fold line where the page is still whole
+  cx.strokeStyle = "rgba(27,23,18,.16)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, y0 - .5); cx.lineTo(s.w, y0 - .5); cx.stroke();
+  // 5. the ember line itself: thin, irregular, brightest at the front, cooling behind it
+  cx.globalCompositeOperation = "lighter"; cx.lineCap = "round";
+  for (let k = 0; k < last; k++) {
+    const b = behind(s, k * STEP, fx); if (b < 0) continue;
+    const fl = .55 + .45 * Math.sin(t * 9 + s.F[k] * 40) * Math.sin(t * 5.3 + k), pulse = s.F[k] > .72 ? 1 : .3;
+    const g = Math.exp(-b / 240) * (.35 + .65 * fl) * 1.15 + .09 * pulse * fl * (b > 100 ? 1 : 0);
+    if (g < .02) continue;
+    const y1 = y0 - s.D[k] * burnt(s, k, fx), y2 = y0 - s.D[k + 1] * burnt(s, k + 1, fx);
+    cx.beginPath(); cx.moveTo(k * STEP, y1); cx.lineTo((k + 1) * STEP, y2);
+    cx.strokeStyle = `rgba(255,110,18,${.16 * g})`; cx.lineWidth = 8; cx.stroke();
+    cx.strokeStyle = `rgba(255,${Math.round(80 + 150 * g)},${Math.round(12 + 60 * g)},${clamp(.3 + .7 * g, 0, 1)})`; cx.lineWidth = 1.1 + 1.6 * g; cx.stroke();
+  }
+  // bright head where the fire is actually travelling
+  if (s.p > 0 && s.p < 1) {
+    const k = clamp(Math.round(fx / STEP), 0, last), hy = y0 - s.D[k] * burnt(s, k, fx), gr = cx.createRadialGradient(fx, hy, 0, fx, hy, 22);
+    gr.addColorStop(0, "rgba(255,210,120,.6)"); gr.addColorStop(1, "rgba(255,90,10,0)"); cx.fillStyle = gr; cx.fillRect(fx - 22, hy - 22, 44, 44);
+  }
+  cx.restore();
+}
+function drawEmber(e, t) {
+  const age = t - e.t0, X = e.x - scrollX, Y = e.y - scrollY; if (age > 10) return false;
+  const rr = e.R * (1 - Math.exp(-age * 1.5)), fade = 1 - ss(5.5, 10, age), g = Math.exp(-age * .55);
+  if (Y < -120 || Y > H + 120) return true;
+  const rad = a => rr * (1 + .2 * (n1(a * 2 + e.sd, 1) - .5) * 2 + .09 * (n1(a * 7 + e.sd, 2) - .5) * 2);
+  const ring = off => { cx.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.2832, r = Math.max(0, rad(a) - off); i ? cx.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r) : cx.moveTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } cx.closePath(); };
+  cx.save(); cx.globalAlpha = fade;
+  // warm scorch stain just inside the ring (never opaque: the text stays legible)
+  cx.save(); ring(0); cx.clip(); const gr = cx.createRadialGradient(X, Y, rr * .4, X, Y, rr + 1);
+  gr.addColorStop(0, "rgba(120,70,25,0)"); gr.addColorStop(1, "rgba(120,70,25,.2)"); cx.fillStyle = gr; cx.fillRect(X - rr - 4, Y - rr - 4, rr * 2 + 8, rr * 2 + 8);
+  // thin char ring
+  ring(0); cx.lineWidth = 4; cx.strokeStyle = "rgba(20,11,6,.8)"; cx.stroke(); cx.restore();
+  // ember line
+  cx.globalCompositeOperation = "lighter";
+  cx.save(); for (let i = 0; i < 64; i++) {
+    const a0 = i / 64 * 6.2832, a1 = (i + 1) / 64 * 6.2832, fl = .55 + .45 * Math.sin(t * 8 + i * 2.1) * Math.sin(t * 4.7 + i), gg = g * fl * (.5 + n1(i * .6 + e.sd, 3));
+    if (gg < .03) continue; const p0 = rad(a0), p1 = rad(a1);
+    cx.beginPath(); cx.moveTo(X + Math.cos(a0) * p0, Y + Math.sin(a0) * p0); cx.lineTo(X + Math.cos(a1) * p1, Y + Math.sin(a1) * p1);
+    cx.strokeStyle = `rgba(255,110,18,${.12 * gg})`; cx.lineWidth = 7; cx.stroke();
+    cx.strokeStyle = `rgba(255,${Math.round(80 + 140 * gg)},${Math.round(14 + 60 * gg)},${clamp(.3 + .7 * gg, 0, 1)})`; cx.lineWidth = .9 + 1.3 * gg; cx.stroke();
+  } cx.restore(); cx.restore();
+  if (age < 1.8 && !RM && Math.random() < 9 * dtG) { const a = Math.random() * 6.2832, r = rad(a); spark(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, .8); }
+  return true;
+}
+
+let dtG = .016, lastT = 0, lastY = -1;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - lastT || .016); lastT = t; dtG = dt;
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H);
+  const moving = Math.abs(scrollY - lastY) > .5; lastY = scrollY;
+  for (const s of seams) {
+    const target = clamp((scrollY + H * .94 - s.yb) / (H * .55), 0, 1), was = s.p;
+    s.p = RM ? target : target > s.p ? Math.min(target, s.p + dt * .85) : s.p;           // once burnt, it stays burnt
+    if (Math.abs(s.p - s.drawn) > .0015 || s.drawn < 0) { clip(s); s.drawn = s.p; }
+    if (s.p > 0 && s.p < 1 && (s.p !== was) && !RM && Math.random() < dt * 16) {
+      const fx = front(s), x = clamp(fx - s.dir * Math.random() * 140, 0, s.w), k = Math.round(x / STEP);
+      spark(x, s.yb - s.D[Math.min(k, s.n - 1)] * burnt(s, Math.min(k, s.n - 1), fx) - 2);
+    }
+    drawSeam(s, t);
+  }
+  for (let i = embers.length - 1; i >= 0; i--) if (!drawEmber(embers[i], t)) embers.splice(i, 1);
+  cx.globalCompositeOperation = "lighter";
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const q = sparks[i]; q.l -= dt; if (q.l <= 0) { sparks.splice(i, 1); continue; }
+    q.vx += Math.sin(t * 3 + q.k) * 20 * dt; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt;
+    const a = q.l / q.L, X = q.x - scrollX, Y = q.y - scrollY, r = q.s * (.5 + a);
+    cx.fillStyle = `rgba(255,${Math.round(110 + 120 * a)},${Math.round(30 + 60 * a)},${clamp(a * 1.4, 0, 1)})`;
+    cx.beginPath(); cx.arc(X, Y, r, 0, 6.2832); cx.fill();
+  }
+  cx.globalCompositeOperation = "source-over";
+  requestAnimationFrame(frame);
+}
+let rz;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { layout(); seams.forEach(s => { s.drawn = -1; }); }, 120); });
+layout();
+document.fonts.ready.then(() => { layout(); });   // fonts move the sheet boundaries
+requestAnimationFrame(frame);
+if (!RM) setTimeout(() => drop(innerWidth * .88, 118, 30), 900);   // a match is struck in the masthead on arrival
+</script></body></html>

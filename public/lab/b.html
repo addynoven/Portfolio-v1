@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · B · Infinite Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0c0c0d;color:#ecebe6;font-family:"Geist Mono",monospace}
+#stage{position:fixed;inset:0;cursor:grab;touch-action:none}#stage.drag{cursor:grabbing}
+.tile{position:absolute;left:0;top:0;border-radius:14px;overflow:hidden;will-change:transform;transition:filter .3s,opacity .4s;background:#18181a}
+.tile canvas{position:absolute;inset:0;width:100%;height:100%}
+.tile .cap{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:.06em;text-transform:uppercase;mix-blend-mode:difference;color:#fff}
+.tile.text{background:transparent;border:1px solid #ffffff1c;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.tile.text h3{font:300 34px/1.02 Fraunces,serif;letter-spacing:-.01em}
+.tile.text b{font:600 64px/1 Fraunces,serif}
+.tile.text small{font-size:11px;color:#8d8b84;text-transform:uppercase;letter-spacing:.08em}
+.tile.dim{opacity:.18;filter:blur(2px)}
+.center{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:5;mix-blend-mode:difference}
+.center h1{font:300 clamp(48px,8vw,130px)/.9 Fraunces,serif;letter-spacing:-.03em}
+.center h1 i{font-weight:600}
+.center p{margin-top:14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.hud{position:fixed;left:24px;right:24px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;z-index:6;pointer-events:none}
+.hud.t{top:20px}.hud.b{bottom:20px}
+.hud a{color:inherit;pointer-events:auto}
+#mini{width:110px;height:110px;border:1px solid #ffffff30;border-radius:8px;position:relative;overflow:hidden}
+#mini i{position:absolute;width:22px;height:16px;border:1px solid #fff;border-radius:2px}
+#panel{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:1.1fr 1fr;background:#0c0c0d;clip-path:inset(50% 50% 50% 50%);transition:clip-path .8s cubic-bezier(.7,0,.2,1)}
+#panel.open{clip-path:inset(0 0 0 0)}
+#panel .art{position:relative}#panel canvas{position:absolute;inset:0;width:100%;height:100%}
+#panel .info{padding:10vh 6vw;display:flex;flex-direction:column;gap:24px;justify-content:center}
+#panel h2{font:300 clamp(48px,6vw,104px)/.9 Fraunces,serif;letter-spacing:-.03em}
+#panel p{font-size:15px;line-height:1.6;color:#aaa8a0;max-width:440px}
+#panel button{align-self:flex-start;background:none;border:1px solid #ffffff40;color:#fff;font:500 12px "Geist Mono";padding:10px 16px;border-radius:99px;cursor:pointer;text-transform:uppercase;letter-spacing:.08em}
+.tag{position:fixed;right:20px;top:46px;z-index:30;background:#fff;color:#000;font:500 10px "Geist Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · B · INFINITE DESK</div>
+<div class="hud t"><span>Aditya Sahu — Neon</span><span id="coords">0, 0</span><a href="#" id="home">Recenter</a></div>
+<div class="center" id="center"><h1>Everything I've<br><i>made</i>, laid out.</h1><p>Drag anywhere · it never ends</p></div>
+<div id="stage"></div>
+<div class="hud b"><span>Software Engineer · Shap Info Tech · Bhopal</span><div id="mini"><i id="mi"></i></div></div>
+<div id="panel"><div class="art"><canvas id="pc"></canvas></div><div class="info"><small id="pk" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8d8b84"></small><h2 id="pt"></h2><p id="pd"></p><button id="close">← Back to the desk</button></div></div>
+<script>
+const N=window.NEON,stage=document.getElementById("stage");
+// generative cover: flowing blobs in the project's colour, unique per seed
+function art(cv,col,seed,t=0){const d=Math.min(devicePixelRatio,2),w=cv.clientWidth*d,h=cv.clientHeight*d;if(cv.width!==w)cv.width=w,cv.height=h;const x=cv.getContext("2d");
+ x.fillStyle="#141416";x.fillRect(0,0,w,h);x.globalCompositeOperation="lighter";
+ for(let i=0;i<7;i++){const a=seed*9.1+i*1.7+t*.0004*(1+i%3);const cx=w*(.5+.38*Math.sin(a*1.3)),cy=h*(.5+.38*Math.cos(a*.9)),r=Math.max(w,h)*(.18+.12*Math.sin(a+i));
+  const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col+"cc");g.addColorStop(1,col+"00");x.fillStyle=g;x.fillRect(0,0,w,h)}
+ x.globalCompositeOperation="source-over";x.strokeStyle="#ffffff22";x.lineWidth=d;
+ for(let i=0;i<14;i++){x.beginPath();for(let k=0;k<=40;k++){const u=k/40;x.lineTo(u*w,h*(i/14)+Math.sin(u*6+seed+i*.4+t*.0006)*h*.04)}x.stroke()}}
+
+// one "plate" of tiles, repeated infinitely
+const CELL=[340,300],COLS=6,ROWS=4,PW=COLS*CELL[0],PH=ROWS*CELL[1];
+const content=[];N.projects.forEach((p,i)=>content.push({type:"p",p,i}));
+N.stats.forEach(s=>content.push({type:"s",s}));
+content.push({type:"q",q:"I like software that feels <i>light</i> in the hand."});
+N.timeline.forEach(t=>content.push({type:"t",t}));
+content.push({type:"q",q:"119 repos. Most of them <i>finished</i>."});
+while(content.length<COLS*ROWS)content.push({type:"p",p:N.projects[content.length%N.projects.length],i:content.length});
+const tiles=[];
+content.slice(0,COLS*ROWS).forEach((c,k)=>{const col=k%COLS,row=(k/COLS)|0;
+ const w=c.type==="p"?260+((k*37)%60):230,h=c.type==="p"?220+((k*53)%80):190;
+ const ox=col*CELL[0]+((k*71)%50),oy=row*CELL[1]+((k*29)%60)+(col%2)*60;
+ const el=document.createElement("div");el.className="tile"+(c.type==="p"?"":" text");el.style.width=w+"px";el.style.height=h+"px";
+ if(c.type==="p"){el.innerHTML=`<canvas></canvas><div class="cap"><span>${c.p.t}</span><span>${c.p.k.split(" · ")[0]}</span></div>`;el.dataset.p=N.projects.indexOf(c.p)}
+ else if(c.type==="s")el.innerHTML=`<small>Stat</small><b>${c.s[0]}</b><small>${c.s[1]}</small>`;
+ else if(c.type==="t")el.innerHTML=`<small>${c.t[0]}</small><h3>${c.t[1]}</h3><small>${c.t[2]}</small>`;
+ else el.innerHTML=`<small>Note</small><h3>${c.q}</h3><small>— Neon</small>`;
+ stage.appendChild(el);tiles.push({el,ox,oy,w,h,c,seed:k*1.37})});
+
+let cam={x:-PW/2+innerWidth/2,y:-PH/2+innerHeight/2},vel={x:0,y:0},drag=null,moved=0;
+stage.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};moved=0;stage.classList.add("drag");stage.setPointerCapture(e.pointerId)});
+stage.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};vel={x:dx,y:dy};moved+=Math.abs(dx)+Math.abs(dy)});
+stage.addEventListener("pointerup",e=>{stage.classList.remove("drag");drag=null;if(moved<6){const t=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.dataset&&n.dataset.p);if(t)openP(+t.dataset.p)}});
+addEventListener("wheel",e=>{vel.x-=e.deltaX*.3;vel.y-=e.deltaY*.3},{passive:true});
+document.getElementById("home").onclick=e=>{e.preventDefault();target={x:-PW/2+innerWidth/2,y:-PH/2+innerHeight/2}};let target=null;
+const mod=(a,n)=>((a%n)+n)%n;let hover=null;
+stage.addEventListener("pointermove",e=>{if(drag)return;const t=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.classList&&n.classList.contains("tile"));hover=t||null});
+function loop(t){requestAnimationFrame(loop);
+ if(target){cam.x+=(target.x-cam.x)*.08;cam.y+=(target.y-cam.y)*.08;if(Math.abs(target.x-cam.x)<1)target=null}
+ else{if(drag){cam.x+=vel.x;cam.y+=vel.y;vel.x*=.5;vel.y*=.5}else{cam.x+=vel.x;cam.y+=vel.y;vel.x*=.93;vel.y*=.93}}
+ const sp=Math.hypot(vel.x,vel.y),sk=Math.max(-8,Math.min(8,vel.x*.25)),sc=1-Math.min(.12,sp*.004);
+ for(const T of tiles){let x=mod(T.ox+cam.x+T.w,PW)-T.w,y=mod(T.oy+cam.y+T.h,PH)-T.h;
+  // wrap into view: place the tile at whichever copy of the plate is on screen
+  while(x<-T.w)x+=PW;while(y<-T.h)y+=PH;
+  const cx=x+T.w/2-innerWidth/2,cy=y+T.h/2-innerHeight/2,dist=Math.hypot(cx,cy)/Math.hypot(innerWidth,innerHeight);
+  const par=1-dist*.25;T.el.style.transform=`translate(${x}px,${y}px) scale(${sc*par}) skewX(${sk}deg)`;
+  T.el.classList.toggle("dim",!!hover&&hover!==T.el&&!drag);
+  if(T.c.type==="p"&&x>-T.w&&x<innerWidth&&y>-T.h&&y<innerHeight)art(T.el.firstChild,T.c.p.c,T.seed,t)}
+ document.getElementById("center").style.opacity=Math.max(0,1-Math.hypot(cam.x+PW/2-innerWidth/2,cam.y+PH/2-innerHeight/2)/400);
+ document.getElementById("coords").textContent=`${Math.round(-cam.x)}, ${Math.round(-cam.y)}`;
+ const mi=document.getElementById("mi");mi.style.left=mod(-cam.x,PW)/PW*88+"px";mi.style.top=mod(-cam.y,PH)/PH*94+"px";
+ if(panelOpen)art(document.getElementById("pc"),N.projects[panelOpen-1].c,panelOpen*3.1,t)}
+requestAnimationFrame(loop);
+let panelOpen=0;function openP(i){const p=N.projects[i];panelOpen=i+1;document.getElementById("pk").textContent=p.k;document.getElementById("pt").textContent=p.t;document.getElementById("pd").textContent=p.d;document.getElementById("panel").classList.add("open")}
+document.getElementById("close").onclick=()=>{document.getElementById("panel").classList.remove("open");setTimeout(()=>panelOpen=0,800)};
+</script></body></html>
