@@ -46,7 +46,7 @@ const cam=new THREE.PerspectiveCamera(32,1,.1,200);cam.position.set(0,0,26);
 const comp=new EffectComposer(r);comp.addPass(new RenderPass(scene,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(1,1),.25,.5,.85));comp.addPass(new OutputPass());
 function rs(){r.setSize(innerWidth,innerHeight,false);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();fit()}addEventListener("resize",rs);
 
-const tl=new THREE.TextureLoader(),T=n=>{const t=tl.load("tex/"+n);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+const tl=new THREE.TextureLoader(),T=n=>{const t=tl.load("tex/"+n+"?v=2");t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
 const metalD=T("metal_plate_diff.jpg"),metalN=T("metal_plate_nor_gl.jpg"),metalR=T("metal_plate_rough.jpg");
 const rustD=T("rusty_metal_02_diff.jpg"),rustN=T("rusty_metal_02_nor_gl.jpg"),rustR=T("rusty_metal_02_rough.jpg");
 [metalD,rustD].forEach(t=>t.colorSpace=THREE.SRGBColorSpace);
