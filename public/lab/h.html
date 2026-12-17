@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · H · Burn</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;800&family=Space+Mono&display=swap" rel="stylesheet">
+<script src="data.js"></script><script src="fx.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#0a0604;color:#1b1712;font-family:"Inter Tight",sans-serif}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#track{height:900vh}
+.mono{font:11px "Space Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.hud{position:fixed;left:28px;right:28px;display:flex;justify-content:space-between;z-index:5;pointer-events:none;color:#fff;mix-blend-mode:difference}.t{top:20px}.b{bottom:20px}
+.hud a{color:#fff;pointer-events:auto;margin-left:16px}
+.tag{position:fixed;right:20px;top:46px;z-index:30;background:#000;color:#fff;font:10px "Space Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · H · BURN</div>
+<canvas id="c"></canvas><div id="track"></div>
+<div class="hud t mono"><span>Aditya Sahu · Neon</span><span id="st">Scroll to burn the page</span><span id="lk"></span></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.187.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+const N=window.NEON,P=FX.pages(N);document.getElementById("lk").innerHTML=N.links.map(([a,h])=>`<a href="${h}">${a}</a>`).join("");
+const cA=document.createElement("canvas"),cB=document.createElement("canvas");const tA=new THREE.CanvasTexture(cA),tB=new THREE.CanvasTexture(cB);
+[tA,tB].forEach(t=>{t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false});
+const r=new THREE.WebGLRenderer({canvas:document.getElementById("c")});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+const U={t:{value:0},f:{value:0},a:{value:1},A:{value:tA},B:{value:tB},org:{value:new THREE.Vector2(.85,.1)},tintA:{value:new THREE.Color()},tintB:{value:new THREE.Color()},m:{value:new THREE.Vector2(-1,-1)}};
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position,1.);}`,
+ fragmentShader:FX.noise+`uniform float t,f,a;uniform sampler2D A,B;uniform vec2 org,m;uniform vec3 tintA,tintB;varying vec2 vU;
+ vec3 paper(vec2 uv,vec3 tint){float fib=fbm(uv*vec2(a,1.)*9.)*.08+vn(uv*vec2(a,1.)*400.)*.03;float vig=smoothstep(1.3,.3,length((uv-.5)*vec2(a,1.)));
+  return mix(vec3(.93,.9,.84),tint,.12)*(.92+fib)*(.8+.2*vig);}
+ vec3 page(sampler2D T,vec2 uv,vec3 tint){vec4 tx=texture2D(T,uv);vec3 c=paper(uv,tint);return mix(c,tx.rgb,tx.a);}
+ void main(){vec2 uv=vU;vec2 q=(uv-org)*vec2(a,1.);
+  float v=length(q)*.75+fbm(uv*vec2(a,1.)*3.2+3.)*.55+fbm(uv*vec2(a,1.)*14.)*.08;
+  float thr=mix(-.05,1.75,f);
+  // the cursor is a small ember too: hovering scorches the paper a little
+  float mc=smoothstep(.12,0.,length((uv-m)*vec2(a,1.)))*(.2+.1*fbm(uv*30.+t));
+  float d=v-thr-mc*.0;
+  float heat=exp(-max(d,0.)*28.);
+  vec2 wob=vec2(fbm(uv*8.+t*.6),fbm(uv*8.-t*.6))-.5;
+  vec3 top=page(A,uv+wob*.006*heat,tintA);
+  vec3 under=page(B,uv,tintB)*(.75+.25*smoothstep(-.25,0.,d)) ;   // new page starts a bit shadowed
+  // char: brown -> black approaching the edge
+  float ch=smoothstep(.12,.0,d);top=mix(top,vec3(.32,.17,.06)*top,smoothstep(.12,.05,d));top=mix(top,vec3(.05,.03,.02),smoothstep(.05,.012,d));
+  top*=1.-mc*1.6;
+  // glowing ember rim with flicker
+  float fl=.6+.4*vn(uv*60.+t*4.);float rim=smoothstep(.018,.0,abs(d-.006))*fl;
+  vec3 ember=mix(vec3(1.,.25,.02),vec3(1.,.85,.45),fl)*rim*2.4;
+  vec3 col=d<0.?under:top;col+=ember;
+  // drifting sparks just behind the edge
+  vec2 sp=uv*vec2(a,1.)*60.+vec2(0.,t*5.);float s=step(.985,h21(floor(sp)))*smoothstep(.3,0.,length(fract(sp)-.5))*smoothstep(.0,-.08,d)*smoothstep(-.25,-.05,d);
+  col+=vec3(1.,.55,.15)*s*2.;
+  // smoke darkening under the burnt hole edge
+  col*=1.-smoothstep(-.06,0.,d)*step(d,0.)*.45;
+  gl_FragColor=vec4(col,1.);}`})));
+function rs(){r.setSize(innerWidth,innerHeight,false);U.a.value=innerWidth/innerHeight;cur=-1}addEventListener("resize",rs);
+let cur=-1;function setPair(i){if(i===cur)return;cur=i;FX.paint(cA,P[i]);FX.paint(cB,P[Math.min(P.length-1,i+1)]);tA.needsUpdate=tB.needsUpdate=true;
+ U.tintA.value.set(P[i].c||"#e9e1d2");U.tintB.value.set(P[Math.min(P.length-1,i+1)].c||"#e9e1d2");
+ const o=[[.88,.1],[.1,.9],[.5,-.05],[.05,.12],[.92,.9],[.5,1.05],[.95,.5],[.1,.5]][i%8];U.org.value.set(o[0],o[1])}
+rs();addEventListener("pointermove",e=>U.m.value.set(e.clientX/innerWidth,1-e.clientY/innerHeight));
+let prog=0,target=0;addEventListener("scroll",()=>target=scrollY/(document.documentElement.scrollHeight-innerHeight)*(P.length-1),{passive:true});
+document.fonts.ready.then(()=>{cur=-1});
+r.setAnimationLoop(ms=>{U.t.value=ms/1000;prog+=(target-prog)*.08;let i=Math.min(P.length-2,Math.floor(prog)),f=prog-i;if(prog>=P.length-1){i=P.length-2;f=1}
+ setPair(i);const ff=Math.min(1,Math.max(0,(f-.3)/.7));U.f.value=ff; // hold the page readable for the first 30% of each screen
+ document.getElementById("st").textContent=ff<=0?"Scroll to burn the page":ff<1?"Burning…":"";
+ r.render(scene,cam)});
+</script></body></html>

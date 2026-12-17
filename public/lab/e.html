@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v10 · E · Warp</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="data.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}html,body{background:#020208;color:#dfe7ff;font-family:"IBM Plex Mono",monospace}
+canvas{position:fixed;inset:0;width:100vw;height:100vh}
+#track{height:900vh}
+.mono{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.hud{position:fixed;inset:18px;border:1px solid #9fb4ff22;pointer-events:none;z-index:4}
+.hud .c{position:absolute;width:18px;height:18px;border:2px solid #9fb4ff88}
+.c1{left:-2px;top:-2px;border-right:0!important;border-bottom:0!important}.c2{right:-2px;top:-2px;border-left:0!important;border-bottom:0!important}
+.c3{left:-2px;bottom:-2px;border-right:0!important;border-top:0!important}.c4{right:-2px;bottom:-2px;border-left:0!important;border-top:0!important}
+.row{position:absolute;left:24px;right:24px;display:flex;justify-content:space-between}.r1{top:16px}.r2{bottom:16px}
+.speed{position:absolute;left:24px;top:50%;transform:translateY(-50%);width:4px;height:40vh;background:#ffffff14}
+.speed i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(#7af,#f6a);}
+.speed span{position:absolute;left:14px;bottom:0;white-space:nowrap}
+.reticle{position:fixed;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border:1px solid #9fb4ff55;border-radius:50%;z-index:4;pointer-events:none}
+.reticle:after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#9fb4ff;border-radius:50%}
+.sector{position:fixed;left:50%;top:50%;z-index:3;text-align:center;pointer-events:none;width:min(90vw,1000px);transform-origin:center;will-change:transform,opacity}
+.sector h2{font:900 clamp(40px,8vw,140px)/.9 Orbitron,sans-serif;letter-spacing:.02em}
+.sector p{font-size:15px;line-height:1.6;max-width:520px;margin:18px auto 0;color:#aab6d8}
+.sector .mono{color:var(--c)}
+.tag{position:fixed;right:30px;top:52px;z-index:30;background:#fff;color:#000;font:10px "IBM Plex Mono";padding:6px 10px;border-radius:99px;letter-spacing:.1em}
+</style></head><body>
+<div class="tag">v10 · E · WARP</div>
+<canvas id="c"></canvas><div id="track"></div>
+<div class="reticle"></div>
+<div id="secs"></div>
+<div class="hud"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>
+ <div class="row r1 mono"><span>NSV Neon · pilot A. Sahu</span><span id="sec">Sector 00 · Origin</span><span id="eta"></span></div>
+ <div class="speed"><i id="spd"></i><span class="mono" id="spt">0.00 c</span></div>
+ <div class="row r2 mono"><span>Scroll to throttle</span><span id="coord"></span><span>Shap Info Tech · Bhopal</span></div>
+</div>
+<script>
+const N=window.NEON,cv=document.getElementById("c"),x=cv.getContext("2d");let W,H,D=Math.min(devicePixelRatio,2);
+function rs(){W=cv.width=innerWidth*D;H=cv.height=innerHeight*D}addEventListener("resize",rs);rs();
+// sectors: origin, one per project, then contact
+const S=[{h:"ADITYA SAHU",k:"Sector 00 · Origin",d:`${N.role} at ${N.company}. Strap in: this site is a jump through everything I've built.`,c:"#9fb4ff"},
+ ...N.projects.map((p,i)=>({h:p.t.toUpperCase(),k:`Sector ${String(i+1).padStart(2,"0")} · ${p.k}`,d:p.d,c:p.c})),
+ {h:"END OF MAP",k:"Sector ∞ · Contact",d:N.links.map(([a,h])=>`<a href="${h}" style="color:#fff;pointer-events:auto">${a} ↗</a>`).join(" &nbsp; "),c:"#ffffff"}];
+document.getElementById("secs").innerHTML=S.map(s=>`<div class="sector" style="--c:${s.c}"><p class="mono">${s.k}</p><h2>${s.h}</h2><p>${s.d}</p></div>`).join("");
+const els=[...document.querySelectorAll(".sector")];
+// stars in a tunnel
+const STARS=1800,st=[];for(let i=0;i<STARS;i++)st.push({x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:Math.random(),pz:0});
+let prog=0,target=0,vel=0,lastP=0;addEventListener("scroll",()=>target=scrollY/(document.documentElement.scrollHeight-innerHeight)*(S.length-1),{passive:true});
+let tint=new Array(3).fill(0);const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function frame(t){requestAnimationFrame(frame);
+ prog+=(target-prog)*.06;const dp=prog-lastP;lastP=prog;vel+=(Math.min(1,Math.abs(dp)*40)-vel)*.15;
+ const cur=Math.round(prog),col=hex(S[Math.max(0,Math.min(S.length-1,cur))].c);tint=tint.map((v,i)=>v+(col[i]-v)*.05);
+ x.fillStyle=`rgba(2,2,8,${.35+.5*(1-vel)})`;x.fillRect(0,0,W,H);
+ // nebula glow in the sector's colour
+ const g=x.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.6);g.addColorStop(0,`rgba(${tint.map(v=>v|0)},${.12+vel*.15})`);g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+ const sp=.0015+vel*.06,cx=W/2,cy=H/2,F=Math.min(W,H)*.5;
+ for(const s of st){s.pz=s.z;s.z-=sp*(dp<0?-1:1);if(s.z<=.01){s.z=1;s.pz=1;s.x=(Math.random()-.5)*2;s.y=(Math.random()-.5)*2}if(s.z>1){s.z=.02;s.pz=.02}
+  const X=cx+s.x/s.z*F,Y=cy+s.y/s.z*F,PX=cx+s.x/s.pz*F,PY=cy+s.y/s.pz*F;const b=Math.min(1,(1-s.z)*1.4);
+  x.strokeStyle=`rgba(${200+tint[0]*.2|0},${210+tint[1]*.15|0},255,${b})`;x.lineWidth=D*(1+(1-s.z)*1.5);x.beginPath();x.moveTo(PX,PY);x.lineTo(X+(vel<.05?.6*D:0),Y);x.stroke()}
+ // sectors fly at you: distance = index - progress
+ els.forEach((el,i)=>{const d=i-prog;const z=d>0?1/(1+d*3.5):1+(-d)*6;const o=d>0?Math.max(0,1-d*1.6):Math.max(0,1+d*2.2);
+  el.style.transform=`translate(-50%,-50%) scale(${z})`;el.style.opacity=o.toFixed(3);el.style.filter=`blur(${Math.max(0,(-d)*10)}px)`});
+ document.getElementById("spd").style.height=(vel*100).toFixed(0)+"%";document.getElementById("spt").textContent=(vel*.99).toFixed(2)+" c";
+ document.getElementById("sec").textContent=S[Math.max(0,Math.min(S.length-1,cur))].k.split(" · ")[0]+" · "+S[Math.max(0,Math.min(S.length-1,cur))].h;
+ document.getElementById("eta").textContent=`Jump ${Math.min(S.length-1,Math.floor(prog)+1)}/${S.length-1}`;
+ document.getElementById("coord").textContent=`RA ${(prog*37.3%360).toFixed(1)}° · DEC ${(Math.sin(prog)*40).toFixed(1)}°`}
+requestAnimationFrame(frame);
+</script></body></html>
