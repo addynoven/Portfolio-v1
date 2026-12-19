@@ -3,7 +3,7 @@ window.NEON = {
   role: "Software Engineer", company: "Shap Info Tech", place: "Bhopal, India",
   stats: [["16.8K","LinkedIn followers"],["3,434","contributions this year"],["119","public repos"]],
   projects: [
-    {t:"Neon Manga", k:"Android · Kotlin", d:"Manga & anime reader with managed sources, Simple and Full modes, and its own updater.", c:"#ff2e88"},
+    {t:"Neon Hub", k:"Android · Kotlin", d:"Manga, anime, movies, TV, novels and live TV in one Android app (Kotlin, Compose).", c:"#ff2e88"},
     {t:"MusicStream SDK", k:"Node.js · TypeScript", d:"A typed SDK for YouTube Music: search, stream, lyrics, download. No API key.", c:"#22e3c6"},
     {t:"RI Store", k:"Next.js · Razorpay", d:"Live jewelry storefront with server-verified checkout and sub-second LCP.", c:"#ffb547"},
     {t:"NeonPlayer", k:"Android · Compose", d:"Online and offline music player with native YouTube playback.", c:"#8b7bff"},
