@@ -58,10 +58,10 @@ export const PROFILE: Profile = {
   ],
   projects: [
     {
-      title: "Neon Manga",
+      title: "Neon Hub",
       kind: "Android · Kotlin",
       description:
-        "Manga & anime reader with managed sources, Simple and Full modes, and its own updater.",
+        "Manga, anime, movies, TV, novels and live TV in one Android app (Kotlin, Compose).",
       color: "#ff2e88",
     },
     {
